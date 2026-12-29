@@ -690,7 +690,7 @@ namespace SqlSugar
                 catch (Exception ex)
                 {
                     this.Context.Ado.RollbackTran();
-                    throw ex;
+                    throw;
                 }
             }
         }

@@ -113,7 +113,7 @@ WHEN NOT MATCHED THEN
             }
             catch (Exception ex)
             {
-                throw ex;
+                throw;
             }
             finally
             {

@@ -98,7 +98,7 @@ namespace SqlSugar
             }
             catch (MySqlException ex)
             {
-                throw ex;
+                throw;
             }
             finally
             {

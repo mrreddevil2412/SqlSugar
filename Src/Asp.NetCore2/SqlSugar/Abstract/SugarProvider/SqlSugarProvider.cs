@@ -1643,7 +1643,7 @@ namespace SqlSugar
             catch (Exception ex)
             {
                 if (isTran) this.Ado.RollbackTran();
-                throw ex;
+                throw;
             }
         }
         private T SaveQueuesProvider<T>(bool isTran, Func<string, List<SugarParameter>, T> func)
@@ -1726,7 +1726,7 @@ namespace SqlSugar
             catch (Exception ex)
             {
                 if (isTran) this.Ado.RollbackTran();
-                throw ex;
+                throw;
             }
         }
 

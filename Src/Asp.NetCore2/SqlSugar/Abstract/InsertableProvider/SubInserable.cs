@@ -111,7 +111,7 @@ namespace SqlSugar
             {
                 if (isNoTrean)
                     this.Context.Ado.RollbackTran();
-                throw ex;
+                throw;
             }
         }
 

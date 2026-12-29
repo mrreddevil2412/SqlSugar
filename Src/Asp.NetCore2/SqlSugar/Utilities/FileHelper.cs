@@ -35,7 +35,7 @@ namespace SqlSugar
             }
             catch(Exception ex)
             {
-                throw ex;
+                throw;
             }
         }
         public static bool IsExistDirectory(string directoryPath)

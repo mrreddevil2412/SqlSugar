@@ -68,7 +68,7 @@ namespace SqlSugar
 
                 CloseDb();
 
-                throw ex;
+                throw;
 
             }
 
@@ -116,7 +116,7 @@ namespace SqlSugar
 
                 CloseDb();
 
-                throw ex;
+                throw;
 
             }
 

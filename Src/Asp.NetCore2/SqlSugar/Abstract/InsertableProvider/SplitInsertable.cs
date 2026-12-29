@@ -31,7 +31,7 @@ namespace SqlSugar
                 catch (Exception ex)
                 {
                     this.Context.Ado.RollbackTran();
-                    throw ex;
+                    throw;
                 }
             }
             else
@@ -53,7 +53,7 @@ namespace SqlSugar
                 catch (Exception ex)
                 {
                     this.Context.Ado.RollbackTran();
-                    throw ex;
+                    throw;
                 }
             }
             else
@@ -77,7 +77,7 @@ namespace SqlSugar
                 catch (Exception ex)
                 {
                     this.Context.Ado.RollbackTran();
-                    throw ex;
+                    throw;
                 }
             }
             else
@@ -99,7 +99,7 @@ namespace SqlSugar
                 catch (Exception ex)
                 {
                     this.Context.Ado.RollbackTran();
-                    throw ex;
+                    throw;
                 }
             }
             else

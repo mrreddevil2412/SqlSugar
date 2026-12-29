@@ -28,7 +28,7 @@ namespace SqlSugar
             catch (Exception ex)
             {
                 CloseDb();
-                throw ex;
+                throw;
             }
             CloseDb();
             return dt.Rows.Count;
