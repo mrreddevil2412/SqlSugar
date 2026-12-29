@@ -357,6 +357,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<TResult> Select<TResult>(Expression<Func<T,T2, TResult>> expression, bool isAutoFill)
         {
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             var clone = this.Select(expression).Clone();
             var sql = clone.QueryBuilder.GetSelectValue;
             if (this.QueryBuilder.IsSingle() || string.IsNullOrEmpty(sql) || sql.Trim() == "*")
@@ -574,7 +575,7 @@ namespace SqlSugar
         }
         public new ISugarQueryable<T, T2> In<FieldType>(Expression<Func<T, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -583,7 +584,7 @@ namespace SqlSugar
         }
         public new ISugarQueryable<T, T2> In<FieldType>(Expression<Func<T, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -599,7 +600,7 @@ namespace SqlSugar
 
         public ISugarQueryable<T, T2> In<FieldType>(Expression<Func<T, T2, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -608,7 +609,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T, T2> In<FieldType>(Expression<Func<T, T2, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1191,6 +1192,7 @@ namespace SqlSugar
         #region Select
         public ISugarQueryable<TResult> Select<TResult>(Expression<Func<T, T2,T3, TResult>> expression, bool isAutoFill)
         {
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             var clone = this.Select(expression).Clone();
             var sql = clone.QueryBuilder.GetSelectValue;
             if (this.QueryBuilder.IsSingle() || string.IsNullOrEmpty(sql) || sql.Trim() == "*")
@@ -1391,7 +1393,7 @@ namespace SqlSugar
         }
         public new ISugarQueryable<T, T2, T3> In<FieldType>(Expression<Func<T, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1400,7 +1402,7 @@ namespace SqlSugar
         }
         public new ISugarQueryable<T, T2, T3> In<FieldType>(Expression<Func<T, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1416,7 +1418,7 @@ namespace SqlSugar
 
         public ISugarQueryable<T, T2, T3> In<FieldType>(Expression<Func<T, T2, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1425,7 +1427,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T, T2, T3> In<FieldType>(Expression<Func<T, T2, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1441,7 +1443,7 @@ namespace SqlSugar
 
         public ISugarQueryable<T, T2, T3> In<FieldType>(Expression<Func<T, T2, T3, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1450,7 +1452,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T, T2, T3> In<FieldType>(Expression<Func<T, T2, T3, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1926,6 +1928,7 @@ namespace SqlSugar
         #region Select
         public ISugarQueryable<TResult> Select<TResult>(Expression<Func<T, T2, T3,T4, TResult>> expression, bool isAutoFill)
         {
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             var clone = this.Select(expression).Clone();
             var sql = clone.QueryBuilder.GetSelectValue;
             if (this.QueryBuilder.IsSingle() || string.IsNullOrEmpty(sql) || sql.Trim() == "*")
@@ -2222,7 +2225,7 @@ namespace SqlSugar
         }
         public new ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2231,7 +2234,7 @@ namespace SqlSugar
         }
         public new ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2247,7 +2250,7 @@ namespace SqlSugar
 
         public ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, T2, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2256,7 +2259,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, T2, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2272,7 +2275,7 @@ namespace SqlSugar
 
         public ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, T2, T3, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2281,7 +2284,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, T2, T3, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2297,7 +2300,7 @@ namespace SqlSugar
 
         public ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, T2, T3, T4, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2306,7 +2309,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T, T2, T3, T4> In<FieldType>(Expression<Func<T, T2, T3, T4, object>> expression, List<FieldType> inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -2763,6 +2766,7 @@ namespace SqlSugar
         #region Select
         public ISugarQueryable<TResult> Select<TResult>(Expression<Func<T, T2, T3, T4,T5, TResult>> expression, bool isAutoFill)
         {
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             var clone = this.Select(expression).Clone();
             var sql = clone.QueryBuilder.GetSelectValue;
             if (this.QueryBuilder.IsSingle() || string.IsNullOrEmpty(sql) || sql.Trim() == "*")

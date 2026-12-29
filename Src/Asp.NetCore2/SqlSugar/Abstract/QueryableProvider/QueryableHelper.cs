@@ -454,7 +454,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Main");
+            expression = QueryBuilder.UseJoinAliases(expression, "Main");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var result = Min<TResult>(lamResult.GetResultString());
@@ -467,7 +467,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Main");
+            expression = QueryBuilder.UseJoinAliases(expression, "Main");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var result = await MinAsync<TResult>(lamResult.GetResultString());
@@ -480,7 +480,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Avg");
+            expression = QueryBuilder.UseJoinAliases(expression, "Avg");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             return Avg<TResult>(lamResult.GetResultString());
@@ -491,7 +491,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Avg");
+            expression = QueryBuilder.UseJoinAliases(expression, "Avg");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             return await AvgAsync<TResult>(lamResult.GetResultString());
@@ -502,7 +502,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Max");
+            expression = QueryBuilder.UseJoinAliases(expression, "Max");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = Max<TResult>(lamResult.GetResultString());
@@ -515,7 +515,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Max");
+            expression = QueryBuilder.UseJoinAliases(expression, "Max");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = await MaxAsync<TResult>(lamResult.GetResultString());
@@ -528,7 +528,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Sum");
+            expression = QueryBuilder.UseJoinAliases(expression, "Sum");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = Sum<TResult>(lamResult.GetResultString());
@@ -541,7 +541,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Sum");
+            expression = QueryBuilder.UseJoinAliases(expression, "Sum");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = await SumAsync<TResult>(lamResult.GetResultString());
@@ -1562,7 +1562,7 @@ namespace SqlSugar
 
         public virtual JoinQueryInfo GetJoinInfo(Expression joinExpression, JoinType joinType)
         {
-            QueryBuilder.CheckExpressionNew(joinExpression, "Join");
+            joinExpression = QueryBuilder.UseJoinAliasesForJoin(joinExpression);
             QueryBuilder.JoinExpression = joinExpression;
             var express = LambdaExpression.Lambda(joinExpression).Body;
             var lastPareamter = (express as LambdaExpression).Parameters.Last();
@@ -1642,7 +1642,7 @@ namespace SqlSugar
         }
         protected ISugarQueryable<TResult> _Select<TResult>(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "Select");
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             this.Context.InitMappingInfo(typeof(TResult));
             var result = InstanceFactory.GetQueryable<TResult>(this.Context.CurrentConnectionConfig);
             result.Context = this.Context;
@@ -1663,14 +1663,14 @@ namespace SqlSugar
         }
         protected void _Where(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "Where");
+            expression = QueryBuilder.UseJoinAliases(expression, "Where");
             var isSingle = QueryBuilder.IsSingle();
             var result = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.WhereSingle : ResolveExpressType.WhereMultiple);
             QueryBuilder.WhereInfos.Add(SqlBuilder.AppendWhereOrAnd(QueryBuilder.WhereInfos.IsNullOrEmpty(), result.GetResultString()));
         }
         protected ISugarQueryable<T> _OrderBy(Expression expression, OrderByType type = OrderByType.Asc)
         {
-            QueryBuilder.CheckExpression(expression, "OrderBy");
+            expression = QueryBuilder.UseJoinAliases(expression, "OrderBy");
             var isSingle = QueryBuilder.IsSingle();
             var member=  ExpressionTool.RemoveConvert(ExpressionTool.GetLambdaExpressionBody(expression)) is MemberExpression;
             if (member==false&&expression.ToString().IsContainsIn("Desc(", "Asc("))
@@ -1762,7 +1762,7 @@ namespace SqlSugar
         {
             var oldParameterNames = this.QueryBuilder.Parameters?.Select(it => it.ParameterName)
                 ?.ToList();
-            QueryBuilder.CheckExpression(expression, "GroupBy");
+            expression = QueryBuilder.UseJoinAliases(expression, "GroupBy");
             LambdaExpression lambda = expression as LambdaExpression;
             expression = lambda.Body;
             var isSingle = QueryBuilder.IsSingle();
@@ -1864,7 +1864,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T> _PartitionBy(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "PartitionBy");
+            expression = QueryBuilder.UseJoinAliases(expression, "PartitionBy");
             LambdaExpression lambda = expression as LambdaExpression;
             expression = lambda.Body;
             var isSingle = QueryBuilder.IsSingle();
@@ -1885,7 +1885,7 @@ namespace SqlSugar
         }
         protected ISugarQueryable<T> _Having(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "Having");
+            expression = QueryBuilder.UseJoinAliases(expression, "Having");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.WhereSingle : ResolveExpressType.WhereMultiple);
             Having(lamResult.GetResultString());
@@ -2106,7 +2106,7 @@ namespace SqlSugar
         }
         protected void _InQueryable(Expression expression, KeyValuePair<string, List<SugarParameter>> sqlObj)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             string sql = sqlObj.Key;
             if (sqlObj.Value.HasValue())
             {

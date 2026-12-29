@@ -1163,6 +1163,21 @@ namespace SqlSugar
             return this.Builder.GetTranslationTableName(result);
         }
 
+        /// <summary>
+        /// The parameters of a clause belong to the joined tables by position, so (x, _) =&gt; ... works on a join
+        /// written as (p, t) =&gt; .... Returns the clause with the names of the join, which are the SQL aliases.
+        /// Still throws when the position may not be what the caller means: see <see cref="JoinAliasReplacer"/>.
+        /// </summary>
+        public TExpression UseJoinAliases<TExpression>(TExpression expression, string methodName) where TExpression : Expression
+        {
+            var join = this.JoinExpression as LambdaExpression;
+            var clause = expression as LambdaExpression;
+            if (join == null || clause == null || IsSingle())
+            {
+                return expression;
+            }
+            return (TExpression)(Expression)JoinAliasReplacer.Replace(clause, join.Parameters, methodName, this.SelectValue is Expression);
+        }
         public void CheckExpression(Expression expression, string methodName)
         {
             if (IsSingle() == false && this.JoinExpression != null)
@@ -1212,6 +1227,20 @@ namespace SqlSugar
                     }
                 }
             }
+        }
+        /// <summary>
+        /// The same for the condition of one more joined table: its last parameter names the new table.
+        /// </summary>
+        public Expression UseJoinAliasesForJoin(Expression expression)
+        {
+            var join = this.JoinExpression as LambdaExpression;
+            var clause = expression as LambdaExpression;
+            if (join == null || clause == null || IsSingle() || clause.Parameters.Count != join.Parameters.Count + 1)
+            {
+                CheckExpressionNew(expression, "Join");
+                return expression;
+            }
+            return JoinAliasReplacer.Replace(clause, join.Parameters, "Join", this.SelectValue is Expression);
         }
         private bool IsSingleSubToList()
         {
