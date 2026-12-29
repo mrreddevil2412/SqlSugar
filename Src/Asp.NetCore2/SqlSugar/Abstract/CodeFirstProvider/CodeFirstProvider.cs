@@ -143,7 +143,7 @@ namespace SqlSugar
                     catch (Exception ex)
                     {
 
-                        throw new Exception(item.Name +" 创建失败,请认真检查 1、属性需要get set 2、特殊类型需要加Ignore 具体错误内容： "+ex.Message);
+                        throw new Exception(ErrorMessage.GetThrowMessage(item.Name + " could not be created. Check that properties have get and set, and that special types are ignored. Error: " + ex.Message, item.Name + " 创建失败,请认真检查 1、属性需要get set 2、特殊类型需要加Ignore 具体错误内容： " + ex.Message), ex);
                     }
                 }
             }
@@ -233,8 +233,8 @@ namespace SqlSugar
                 var tempTable = db.DbMaintenance.GetColumnInfosByTableName(tempTableName, false);
                 if (oldTableInfo == null)
                 {
-                    oldTableInfo =new DbTableInfo() { Name = "还未创建:" + oldTableName };
-                    newTableInfo = new DbTableInfo() { Name = "还未创建:" + oldTableName };
+                    oldTableInfo =new DbTableInfo() { Name = ErrorMessage.GetThrowMessage("Not created yet:", "还未创建:") + oldTableName };
+                    newTableInfo = new DbTableInfo() { Name = ErrorMessage.GetThrowMessage("Not created yet:", "还未创建:") + oldTableName };
                 }
                 result.tableInfos.Add(new DiffTableInfo()
                 {

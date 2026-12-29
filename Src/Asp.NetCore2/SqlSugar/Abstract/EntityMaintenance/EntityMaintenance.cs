@@ -482,14 +482,14 @@ namespace SqlSugar
         {
             column.IsIgnore = true;
             column.IsOwnsOne = true;
-            Check.ExceptionEasy(property.PropertyType.IsClass() == false, column.PropertyName + " IsOwnsOne必须用在类上面", column.PropertyName + "IsOwnsOne must be used on the class");
-            Check.ExceptionEasy(property.PropertyType.FullName.IsCollectionsList() == true, column.PropertyName + " IsOwnsOne必须用在类上面", column.PropertyName + "IsOwnsOne must be used on the class");
+            Check.ExceptionEasy(property.PropertyType.IsClass() == false, column.PropertyName + " IsOwnsOne must be used on the class", column.PropertyName + " IsOwnsOne必须用在类上面");
+            Check.ExceptionEasy(property.PropertyType.FullName.IsCollectionsList() == true, column.PropertyName + " IsOwnsOne must be used on the class", column.PropertyName + " IsOwnsOne必须用在类上面");
             var ownsOne = this.GetEntityInfoNoCache(property.PropertyType);
             foreach (var item in ownsOne.Columns)
             {
                 if (result.Columns.Any(it => it.PropertyName.EqualCase(item.PropertyName) || it.DbColumnName.EqualCase(item.DbColumnName)))
                 {
-                    Check.ExceptionEasy($" {result.EntityName} "+ item.PropertyName+ " 存在重复定义 (IsOwnsOne) ", $" {result.EntityName} " + item.PropertyName + " Duplicate definition exists (IsOwnsOne)");
+                    Check.ExceptionEasy($" {result.EntityName} " + item.PropertyName + " Duplicate definition exists (IsOwnsOne)", $" {result.EntityName} "+ item.PropertyName+ " 存在重复定义 (IsOwnsOne) ");
                 }
                 item.ForOwnsOnePropertyInfo = column.PropertyInfo;
                 result.Columns.Add(item);

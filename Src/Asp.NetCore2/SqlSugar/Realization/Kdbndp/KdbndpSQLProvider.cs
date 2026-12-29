@@ -46,7 +46,7 @@ namespace SqlSugar
             {
                 if (ex.Message.Contains("Version string portion was too short or too long"))
                 {
-                    Check.Exception(true, "人大金仓R6请安装 Nuget:SqlSugarCore.Kdbndp到最新版本");
+                    Check.ExceptionEasy("Kingbase R6 needs the latest version of the NuGet package SqlSugarCore.Kdbndp", "人大金仓R6请安装 Nuget:SqlSugarCore.Kdbndp到最新版本");
                 }
                 throw;
             }

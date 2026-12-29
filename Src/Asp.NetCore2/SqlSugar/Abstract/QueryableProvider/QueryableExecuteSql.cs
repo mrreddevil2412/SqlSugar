@@ -596,7 +596,7 @@ namespace SqlSugar
                 .Select(it=>new { it=default(T), sql_sugar_index =0})
                 .Select("*").ToList();
             var result = new List<T>();
-            throw new Exception("开发中");
+            throw new Exception(ErrorMessage.GetThrowMessage("Not implemented yet", "开发中"));
         }
         public List<T> SetContext<ParameterT>(Expression<Func<T, object>> thisFiled, Expression<Func<object>> mappingFiled, ParameterT parameter)
         {

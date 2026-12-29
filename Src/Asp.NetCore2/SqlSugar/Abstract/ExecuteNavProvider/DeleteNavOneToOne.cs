@@ -16,7 +16,7 @@ namespace SqlSugar
             var parentPkColumn = parentEntity.Columns.FirstOrDefault(it => it.IsPrimarykey);
             var thisEntity = this._Context.EntityMaintenance.GetEntityInfo<TChild>();
             EntityColumnInfo thisPkColumn = GetPkColumnByNav(thisEntity, nav);
-            Check.Exception(thisPkColumn == null, $" Navigate {parentEntity.EntityName} : {name} is error ", $"导航实体 {parentEntity.EntityName} 属性 {name} 配置错误");
+            Check.ExceptionEasy(thisPkColumn == null, $" Navigate {parentEntity.EntityName} : {name} is error ", $"导航实体 {parentEntity.EntityName} 属性 {name} 配置错误");
  
 
             if (!_IsDeletedParant)

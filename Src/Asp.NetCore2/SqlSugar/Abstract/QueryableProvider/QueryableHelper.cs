@@ -1637,7 +1637,7 @@ namespace SqlSugar
                     this.QueryBuilder.SelectValue =this.SqlBuilder.GetTranslationColumnName(this.QueryBuilder.TableShortName) + ".*";
                 }
             }
-            Check.Exception(result.JoinIndex > 10, ErrorMessage.GetThrowMessage("只支持12个表", "Only 12 tables are supported"));
+            Check.Exception(result.JoinIndex > 10, ErrorMessage.GetThrowMessage("Only 12 tables are supported", "只支持12个表"));
             return result;
         }
         protected ISugarQueryable<TResult> _Select<TResult>(Expression expression)

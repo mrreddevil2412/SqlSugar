@@ -38,7 +38,7 @@ namespace SqlSugar
             bool isList = targetType.IsGenericType && targetType.GetGenericTypeDefinition() == typeof(List<>);
 
             if (!isArray && !isList)
-                throw new ArgumentException("目标类型必须是数组或List类型");
+                throw new ArgumentException(ErrorMessage.GetThrowMessage("The target type must be an array or List", "目标类型必须是数组或List类型"));
 
             elementType = isArray ? targetType.GetElementType() : targetType.GetGenericArguments()[0];
 
@@ -1977,7 +1977,7 @@ namespace SqlSugar
             }
         }
 
-        [Obsolete("请使用新名字：FieldNameSql")]
+        [Obsolete("Use the new name: FieldNameSql")]
         public static string FiledNameSql()
         {
             return $"[value=sql{UtilConstants.ReplaceKey}]";

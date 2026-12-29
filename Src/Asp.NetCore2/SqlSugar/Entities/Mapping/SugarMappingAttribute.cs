@@ -464,7 +464,7 @@ namespace SqlSugar
         {
             if (fieldNames.Length != sortTypes.Length) 
             {
-               Check.ExceptionEasy($"SugarIndexAttribute {indexName} fieldNames.Length!=sortTypes.Length 检查索引特性", $"SugarIndexAttribute {indexName} fieldNames.Length!=sortTypes.Length");
+               Check.ExceptionEasy($"SugarIndexAttribute {indexName} fieldNames.Length!=sortTypes.Length", $"SugarIndexAttribute {indexName} fieldNames.Length!=sortTypes.Length 检查索引特性");
             }
             this.IndexName = indexName;
             IndexFields = new Dictionary<string, OrderByType>();
