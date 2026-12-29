@@ -297,9 +297,17 @@ namespace SqlSugar
         {
             if (this.Transaction != null)
             {
-                this.Transaction.Rollback();
-                this.Transaction = null;
-                if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) this.Close();
+                // A rollback on a broken connection throws, and the transaction can never be used again:
+                // drop it either way so the client can open a new connection.
+                try
+                {
+                    this.Transaction.Rollback();
+                }
+                finally
+                {
+                    this.Transaction = null;
+                    if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) this.Close();
+                }
             }
         }
 
@@ -307,9 +315,15 @@ namespace SqlSugar
         {
             if (this.Transaction != null)
             {
-                await (this.Transaction as DbTransaction).RollbackAsync();
-                this.Transaction = null;
-                if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) await this.CloseAsync();
+                try
+                {
+                    await (this.Transaction as DbTransaction).RollbackAsync();
+                }
+                finally
+                {
+                    this.Transaction = null;
+                    if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) await this.CloseAsync();
+                }
             }
         }
         public virtual void CommitTran()

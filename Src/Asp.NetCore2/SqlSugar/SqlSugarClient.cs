@@ -1218,7 +1218,18 @@ namespace SqlSugar
         #region IDispose
         public void Dispose()
         {
-            AllClientEach(it => it.Ado.RollbackTran());
+            AllClientEach(it =>
+            {
+                try
+                {
+                    it.Ado.RollbackTran();
+                }
+                catch (Exception)
+                {
+                    // The connection is gone and the server has already rolled back. Throwing here would hide the
+                    // original error of the using block and skip disposing the other clients.
+                }
+            });
             AllClientEach(it => it.Dispose());
         }
 
