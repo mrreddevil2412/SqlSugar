@@ -2142,6 +2142,20 @@ namespace SqlSugar
                 return this.EntityInfo.Columns.Where(it => it.IsIdentity).Select(it => it.DbColumnName).ToList();
             }
         }
+        private static List<string> CopyStrings(List<string> source)
+        {
+            return source == null ? null : new List<string>(source);
+        }
+        private static Dictionary<string, string> CopyStrings(Dictionary<string, string> source)
+        {
+            // Default comparer, as the JSON round-trip produced.
+            return source == null ? null : new Dictionary<string, string>(source);
+        }
+        private TCollection CopyByJsonUnlessEmpty<TCollection>(TCollection source) where TCollection : class, System.Collections.ICollection, new()
+        {
+            if (source == null) return null;
+            return source.Count == 0 ? new TCollection() : this.Context.Utilities.TranslateCopy(source);
+        }
         protected void CopyQueryBuilder(QueryBuilder asyncQueryableBuilder)
         {
             var pars = new List<SugarParameter>();
@@ -2176,8 +2190,10 @@ namespace SqlSugar
             asyncQueryableBuilder.Take = this.QueryBuilder.Take;
             asyncQueryableBuilder.Skip = this.QueryBuilder.Skip;
             asyncQueryableBuilder.SelectValue = this.QueryBuilder.SelectValue;
-            asyncQueryableBuilder.WhereInfos = this.Context.Utilities.TranslateCopy(this.QueryBuilder.WhereInfos);
-            asyncQueryableBuilder.EasyJoinInfos = this.Context.Utilities.TranslateCopy(this.QueryBuilder.EasyJoinInfos);
+            // doji: string collections are copied directly; a JSON round-trip (TranslateCopy)
+            // gives the same new list/dictionary at several KB of garbage per clone.
+            asyncQueryableBuilder.WhereInfos = CopyStrings(this.QueryBuilder.WhereInfos);
+            asyncQueryableBuilder.EasyJoinInfos = CopyStrings(this.QueryBuilder.EasyJoinInfos);
             asyncQueryableBuilder.JoinQueryInfos = QueryBuilder.JoinQueryInfos.Select(it => CopyJoinInfo(it)).ToList();
             asyncQueryableBuilder.WhereIndex = this.QueryBuilder.WhereIndex;
             asyncQueryableBuilder.EntityType = this.QueryBuilder.EntityType;
@@ -2195,8 +2211,8 @@ namespace SqlSugar
             asyncQueryableBuilder.HavingInfos = this.QueryBuilder.HavingInfos;
             asyncQueryableBuilder.AsType = this.QueryBuilder.AsType;
             asyncQueryableBuilder.LambdaExpressions.ParameterIndex = this.QueryBuilder.LambdaExpressions.ParameterIndex;
-            asyncQueryableBuilder.IgnoreColumns = this.Context.Utilities.TranslateCopy(this.QueryBuilder.IgnoreColumns);
-            asyncQueryableBuilder.AsTables = this.Context.Utilities.TranslateCopy(this.QueryBuilder.AsTables);
+            asyncQueryableBuilder.IgnoreColumns = CopyStrings(this.QueryBuilder.IgnoreColumns);
+            asyncQueryableBuilder.AsTables = CopyStrings(this.QueryBuilder.AsTables);
             asyncQueryableBuilder.DisableTop = this.QueryBuilder.DisableTop;
             asyncQueryableBuilder.Offset = this.QueryBuilder.Offset;
             asyncQueryableBuilder.IsSqlQuery = this.QueryBuilder.IsSqlQuery;
@@ -2204,9 +2220,11 @@ namespace SqlSugar
             asyncQueryableBuilder.OldSql = this.QueryBuilder.OldSql;
             asyncQueryableBuilder.IsCrossQueryWithAttr = this.QueryBuilder.IsCrossQueryWithAttr;
             asyncQueryableBuilder.CrossQueryItems = this.QueryBuilder.CrossQueryItems;
-            asyncQueryableBuilder.SubToListParameters = this.Context.Utilities.TranslateCopy(this.QueryBuilder.SubToListParameters);
-            asyncQueryableBuilder.AppendColumns = this.Context.Utilities.TranslateCopy(this.QueryBuilder.AppendColumns);
-            asyncQueryableBuilder.AppendValues = this.Context.Utilities.TranslateCopy(this.QueryBuilder.AppendValues);
+            // doji: these hold object values, so a non-empty one keeps the JSON copy (same value
+            // types as before); an empty one is just a new empty collection.
+            asyncQueryableBuilder.SubToListParameters = CopyByJsonUnlessEmpty(this.QueryBuilder.SubToListParameters);
+            asyncQueryableBuilder.AppendColumns = CopyByJsonUnlessEmpty(this.QueryBuilder.AppendColumns);
+            asyncQueryableBuilder.AppendValues = CopyByJsonUnlessEmpty(this.QueryBuilder.AppendValues);
             asyncQueryableBuilder.RemoveFilters = this.QueryBuilder.RemoveFilters?.ToArray();
             asyncQueryableBuilder.Hints = this.QueryBuilder.Hints;
             asyncQueryableBuilder.MasterDbTableName = this.QueryBuilder.MasterDbTableName;
