@@ -269,6 +269,29 @@ namespace SqlSugar
             });
             return newParameters.ToList();
         }
+        /// <summary>
+        /// A class that can only be created with constructor arguments, such as a positional record.
+        /// </summary>
+        internal static bool IsConstructorOnly(Type type)
+        {
+            return type.IsClass && !type.IsAbstract && !type.IsArray && type != UtilConstants.StringType &&
+                   type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null) == null;
+        }
+        /// <summary>
+        /// The member a constructor argument ends up in: the property of the same name (field for ValueTuple), or null.
+        /// </summary>
+        internal static string GetConstructorMemberName(NewExpression expression, int index)
+        {
+            var type = expression.Type;
+            var isOwnStruct = type.IsValueType && type.Namespace != "System";
+            if (expression.Constructor == null || !(IsConstructorOnly(type) || isOwnStruct || ValueTupleReader.IsValueTuple(type)))
+            {
+                return null;
+            }
+            var name = expression.Constructor.GetParameters()[index].Name;
+            return type.GetProperties().FirstOrDefault(it => it.Name.EqualCase(name))?.Name
+                ?? type.GetFields().FirstOrDefault(it => it.Name.EqualCase(name))?.Name;
+        }
         public static bool IsTuple(Type tType, List<PropertyInfo> classProperties)
         {
             if (classProperties?.Any() != true) 

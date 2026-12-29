@@ -2020,7 +2020,7 @@ namespace SqlSugar
             {
                 result = this.Context.Utilities.DataReaderToSelectArrayList<TResult>(dataReader);
             }
-            else if (QueryBuilder.IsParameterizedConstructor || entityType.IsAnonymousType() || isComplexModel|| StaticConfig.EnableAot)
+            else if (QueryBuilder.IsParameterizedConstructor || entityType.IsAnonymousType() || isComplexModel|| StaticConfig.EnableAot || UtilMethods.IsConstructorOnly(entityType))
             {
                 if (entityType.IsClass() == false && StaticConfig.EnableAot)
                 {
@@ -2066,7 +2066,7 @@ namespace SqlSugar
             {
                 result =await this.Context.Utilities.DataReaderToSelectArrayListAsync<TResult>(dataReader);
             }
-            else if (entityType.IsAnonymousType() || isComplexModel||StaticConfig.EnableAot)
+            else if ((QueryBuilder.IsParameterizedConstructor && entityType.IsValueType) || entityType.IsAnonymousType() || isComplexModel || StaticConfig.EnableAot || UtilMethods.IsConstructorOnly(entityType))
             {
                 if (entityType.IsClass() == false && StaticConfig.EnableAot)
                 {

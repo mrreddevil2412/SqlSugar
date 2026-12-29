@@ -1856,7 +1856,7 @@ namespace SqlSugar
             {
                 result = ValueTupleReader.ReadList<TResult>(dataReader);
             }
-            else if (entityType.IsAnonymousType()||StaticConfig.EnableAot)
+            else if (entityType.IsAnonymousType()||StaticConfig.EnableAot||UtilMethods.IsConstructorOnly(entityType))
             {
                 if (StaticConfig.EnableAot&& entityType==UtilConstants.StringType)
                 {
@@ -1889,7 +1889,7 @@ namespace SqlSugar
             {
                 result = await ValueTupleReader.ReadListAsync<TResult>(dataReader);
             }
-            else if (entityType.IsAnonymousType() || StaticConfig.EnableAot)
+            else if (entityType.IsAnonymousType() || StaticConfig.EnableAot || UtilMethods.IsConstructorOnly(entityType))
             {
                 if (StaticConfig.EnableAot && entityType == UtilConstants.StringType)
                 {

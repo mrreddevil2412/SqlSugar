@@ -147,6 +147,12 @@ namespace SqlSugar
                 {
 
                     string memberName = expression.Members?[i]?.Name;
+                    if (memberName == null && expression.Members == null)
+                    {
+                        memberName = UtilMethods.GetConstructorMemberName(expression, i);
+                        if (memberName != null)
+                            this.Context.SugarContext.QueryBuilder.IsParameterizedConstructor = true;
+                    }
                     if (memberName == null&& expression.Members ==null && item is MemberExpression member) 
                     {
                         memberName = member.Member.Name;
