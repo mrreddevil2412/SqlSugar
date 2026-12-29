@@ -55,6 +55,10 @@ English Message : {0}", formatArgs.ToArray());
             {
                 return enMessage;
             }
+            else if (SugarLanguageType == LanguageType.Vietnamese)
+            {
+                return VietnameseMessages.Translate(enMessage);
+            }
             else 
             {
                 return cnMessage;

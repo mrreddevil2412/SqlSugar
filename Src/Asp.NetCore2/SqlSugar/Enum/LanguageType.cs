@@ -10,6 +10,7 @@ namespace SqlSugar
     {
         Default=0,
         Chinese=1,
-        English=2
+        English=2,
+        Vietnamese=3
     }
 }
