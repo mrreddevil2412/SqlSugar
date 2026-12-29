@@ -1852,6 +1852,10 @@ namespace SqlSugar
             {
                 result = this.Context.Utilities.DataReaderToExpandoObjectListNoUsing(dataReader).Select(it => ((TResult)(object)it)).ToList();
             }
+            else if (ValueTupleReader.IsValueTuple(entityType))
+            {
+                result = ValueTupleReader.ReadList<TResult>(dataReader);
+            }
             else if (entityType.IsAnonymousType()||StaticConfig.EnableAot)
             {
                 if (StaticConfig.EnableAot&& entityType==UtilConstants.StringType)
@@ -1880,6 +1884,10 @@ namespace SqlSugar
             {
                 var list = await this.Context.Utilities.DataReaderToExpandoObjectListAsyncNoUsing(dataReader);
                 result = list.Select(it => ((TResult)(object)it)).ToList();
+            }
+            else if (ValueTupleReader.IsValueTuple(entityType))
+            {
+                result = await ValueTupleReader.ReadListAsync<TResult>(dataReader);
             }
             else if (entityType.IsAnonymousType() || StaticConfig.EnableAot)
             {

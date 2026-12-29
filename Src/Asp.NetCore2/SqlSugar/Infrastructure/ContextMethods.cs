@@ -22,73 +22,17 @@ namespace SqlSugar
         #region DataReader
         public List<T> DataReaderToValueTupleType<T>(IDataReader reader)
         {
-            var result = new List<T>();
-
-            // Get the property names and types dynamically
-            var propertyNames = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetName).ToList();
-            var propertyTypes = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetFieldType).ToList();
-
             using (reader)
             {
-                while (reader.Read())
-                {
-                    // Create a new instance of the tuple type using the property types
-                    var tupleType = typeof(T);
-                    var tupleInstance = Activator.CreateInstance(tupleType);
-
-                    // Set the property values dynamically
-                    for (int i = 0; i < reader.FieldCount; i++)
-                    {
-                        var propertyName = propertyNames[i];
-                        var propertyValue = reader.GetValue(i);
-                        var propertyType = propertyTypes[i];
-
-                        var propertyInfo = tupleType.GetFields()[i];
-                        propertyInfo.SetValue(tupleInstance, UtilMethods.ChangeType2(propertyValue, propertyInfo.FieldType));
-                    }
-
-                    // Add the tuple instance to the result list
-                    result.Add((T)tupleInstance);
-                }
+                return ValueTupleReader.ReadList<T>(reader);
             }
-            return result;
         }
         public async Task<List<T>> DataReaderToValueTupleTypeAsync<T>(IDataReader reader)
         {
-            var result = new List<T>();
-
-            // Get the property names and types dynamically
-            var propertyNames = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetName).ToList();
-            var propertyTypes = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetFieldType).ToList();
-
             using (reader)
             {
-                while ( await ((DbDataReader)reader).ReadAsync())
-                {
-                    // Create a new instance of the tuple type using the property types
-                    var tupleType = typeof(T);
-                    var tupleInstance = Activator.CreateInstance(tupleType);
-
-                    // Set the property values dynamically
-                    for (int i = 0; i < reader.FieldCount; i++)
-                    {
-                        var propertyName = propertyNames[i];
-                        var propertyValue = reader.GetValue(i);
-                        var propertyType = propertyTypes[i];
-
-                        var propertyInfo = tupleType.GetFields()[i];
-                        propertyInfo.SetValue(tupleInstance, Convert.ChangeType(propertyValue, propertyType));
-                    }
-
-                    // Add the tuple instance to the result list
-                    result.Add((T)tupleInstance);
-                }
+                return await ValueTupleReader.ReadListAsync<T>(reader);
             }
-            return result;
         }
 
 
