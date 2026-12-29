@@ -1731,7 +1731,7 @@ namespace SqlSugar
             var result = connectionString1Array.Except(connectionString2Array);
             return result.Count() == 0;
         }
-        private bool IsFormat(SugarParameter[] parameters)
+        protected bool IsFormat(SugarParameter[] parameters)
         {
             return FormatSql != null && parameters != null && parameters.Length > 0;
         }

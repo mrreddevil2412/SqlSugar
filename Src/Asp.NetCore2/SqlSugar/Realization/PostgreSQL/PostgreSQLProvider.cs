@@ -98,6 +98,75 @@ namespace SqlSugar
             await CheckConnectionAsync();
             return sqlCommand;
         }
+        /// <summary>
+        /// The base version runs the synchronous GetDataSetAll in Task.Run, so it holds a thread-pool thread for the whole
+        /// open + query + read. This one awaits each step; tables and columns are built as NpgsqlDataAdapter.Fill(DataSet) does.
+        /// </summary>
+        public override async Task<DataSet> GetDataSetAllAsync(string sql, params SugarParameter[] parameters)
+        {
+            if (this.Context.CurrentConnectionConfig?.SqlMiddle?.IsSqlMiddle == true)
+                return await base.GetDataSetAllAsync(sql, parameters);
+            try
+            {
+                Async();
+                InitParameters(ref sql, parameters);
+                if (IsFormat(parameters))
+                    sql = FormatSql(sql);
+                SetConnectionStart(sql);
+                if (this.ProcessingEventStartingSQL != null)
+                    ExecuteProcessingSQL(ref sql, ref parameters);
+                ExecuteBefore(sql, parameters);
+                var token = this.CancellationToken ?? System.Threading.CancellationToken.None;
+                var ds = new DataSet();
+                using (var sqlCommand = await GetCommandAsync(sql, parameters))
+                {
+                    using (var reader = await sqlCommand.ExecuteReaderAsync(token))
+                    {
+                        do
+                        {
+                            ds.Tables.Add(await ReadTableAsync(reader, token));
+                        } while (await reader.NextResultAsync(token));
+                    }
+                    if (this.IsClearParameters)
+                        sqlCommand.Parameters.Clear();
+                    ExecuteAfter(sql, parameters);
+                }
+                return ds;
+            }
+            catch (Exception ex)
+            {
+                SugarCatch(ex, sql, parameters);
+                CommandType = CommandType.Text;
+                if (ErrorEvent != null)
+                    ExecuteErrorEvent(sql, parameters, ex);
+                throw;
+            }
+            finally
+            {
+                if (this.IsAutoClose()) this.Close();
+                SetConnectionEnd(sql);
+            }
+        }
+        private static async Task<DataTable> ReadTableAsync(DbDataReader reader, System.Threading.CancellationToken token)
+        {
+            var table = new DataTable();
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                var name = reader.GetName(i).Trim();
+                table.Columns.Add(new DataColumn(table.Columns.Contains(name) ? name + i : name, reader.GetFieldType(i)));
+            }
+            while (await reader.ReadAsync(token))
+            {
+                var row = table.NewRow();
+                for (int i = 0; i < table.Columns.Count; i++)
+                {
+                    row[i] = reader.GetValue(i);
+                }
+                table.Rows.Add(row);
+            }
+            table.AcceptChanges();
+            return table;
+        }
         public override void SetCommandToAdapter(IDataAdapter dataAdapter, DbCommand command)
         {
             ((NpgsqlDataAdapter)dataAdapter).SelectCommand = (NpgsqlCommand)command;
