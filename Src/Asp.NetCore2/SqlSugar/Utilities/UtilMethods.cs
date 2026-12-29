@@ -1975,6 +1975,24 @@ namespace SqlSugar
             return method.Invoke(value, new object[] { });
         }
 
+        /// <summary>
+        /// yyyy-MM-dd of a DateOnly (what Npgsql 10 returns for date), DateTime or text. DateOnly is not IConvertible.
+        /// </summary>
+        internal static string GetDateText(object value)
+        {
+            var date = value.GetType().FullName == "System.DateOnly" ? (IFormattable)value : Convert.ToDateTime(value);
+            return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        /// <summary>
+        /// Time of a TimeOnly (what Npgsql 10 returns for time), TimeSpan, DateTime or text, with the fraction of the second.
+        /// </summary>
+        internal static string GetTimeText(object value)
+        {
+            if (value is TimeSpan)
+                return ((TimeSpan)value).ToString("c", CultureInfo.InvariantCulture);
+            var time = value.GetType().FullName == "System.TimeOnly" ? (IFormattable)value : Convert.ToDateTime(value);
+            return time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture);
+        }
         internal static object DateOnlyToDateTime(object value)
         {
             if (value is DateTime)

@@ -604,11 +604,11 @@ namespace SqlSugar
                         }
                         else if (type.FullName == "System.DateOnly") 
                         {
-                            addValue = Convert.ToDateTime(addValue).ToString("yyyy-MM-dd");
+                            addValue = UtilMethods.GetDateText(addValue);
                         }
                         else if (type.FullName == "System.TimeOnly" || type.FullName == "System.TimeSpan")
                         {
-                            addValue = Convert.ToDateTime(addValue).ToString("HH:mm:ss");
+                            addValue = UtilMethods.GetTimeText(addValue);
                         } 
                         result.Add(name, addValue);
                     }
@@ -827,11 +827,11 @@ namespace SqlSugar
                         }
                         else if (addItem!=null&&underType?.FullName == "System.DateOnly") 
                         {
-                            addItem = Convert.ToDateTime(addItem).ToString("yyyy-MM-dd");
+                            addItem = UtilMethods.GetDateText(addItem);
                         }
                         else if (addItem != null && (underType?.FullName is "System.TimeSpan" || underType?.FullName == "System.TimeOnly"))
                         {
-                            addItem = Convert.ToDateTime(addItem).ToString("HH:mm:ss");
+                            addItem = UtilMethods.GetTimeText(addItem);
                         }
                         else if (UtilMethods.GetUnderType(prop.PropertyType).IsEnum() && addItem is decimal)
                         {
