@@ -863,11 +863,11 @@ namespace SqlSugar
         }
         public SqlSugarClient CopyNew() 
         {
-            var result= new SqlSugarClient(UtilMethods.CopyConfig(this.Ado.Context.CurrentConnectionConfig));
-            result.QueryFilter = this.QueryFilter;
-            if (this.ScopedContext._AllClients != null)
+            var ctx = this.ScopedContext; var result= new SqlSugarClient(UtilMethods.CopyConfig(ctx.Ado.Context.CurrentConnectionConfig));
+            result.QueryFilter = ctx.QueryFilter;
+            if (ctx._AllClients != null)
             {
-                foreach (var item in this.ScopedContext._AllClients)
+                foreach (var item in ctx._AllClients)
                 {
                     if (!result.IsAnyConnection(item.ConnectionConfig.ConfigId))
                     {
