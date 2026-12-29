@@ -64,10 +64,12 @@ namespace SqlSugar
 
         public V Get(string key)
         {
-            if (this.ContainsKey(key))
-                return this.InstanceCache[key];
-            else
-                return default(V);
+            return TryGet(key, out var value) ? value : default(V);
+        }
+
+        internal bool TryGet(string key, out V value)
+        {
+            return this.InstanceCache.TryGetValue(key, out value);
         }
 
         public static ReflectionInoCore<V> GetInstance()
@@ -114,7 +116,7 @@ namespace SqlSugar
 
         public V GetOrCreate(string cacheKey, Func<V> create)
         {
-            if (this.ContainsKey(cacheKey)) return Get(cacheKey);
+            if (TryGet(cacheKey, out var cached)) return cached;
             else
             {
                 var reval = create();

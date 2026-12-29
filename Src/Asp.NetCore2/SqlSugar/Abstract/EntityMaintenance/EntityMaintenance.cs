@@ -45,10 +45,24 @@ namespace SqlSugar
             }
         }
 
+        // The cache key text of each (type, ConfigId). Grows with the entity cache it points into, one short string per entry.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), string> _entityCacheKeys =
+            new System.Collections.Concurrent.ConcurrentDictionary<(Type, string), string>();
+
         private EntityInfo _GetEntityInfo(Type type)
         {
-            string cacheKey = "GetEntityInfo" + type.GetHashCode() + type.FullName + this.Context?.CurrentConnectionConfig?.ConfigId;
-            return this.Context.Utilities.GetReflectionInoCacheInstance().GetOrCreate(cacheKey,
+            var cacheKey = _entityCacheKeys.GetOrAdd((type, this.Context?.CurrentConnectionConfig?.ConfigId?.ToString()),
+                key => "GetEntityInfo" + key.Item1.GetHashCode() + key.Item1.FullName + key.Item2);
+            var cache = this.Context.Utilities.GetReflectionInoCacheInstance();
+            // Built-in cache: read without the closure GetOrCreate needs. A custom cache service is still called the same way.
+            if (cache.GetType() == typeof(ReflectionInoCacheService) && ReflectionInoCore<EntityInfo>.GetInstance().TryGet(cacheKey, out var cached))
+                return cached;
+            return CreateEntityInfo(cache, cacheKey, type);
+        }
+
+        private EntityInfo CreateEntityInfo(ICacheService cache, string cacheKey, Type type)
+        {
+            return cache.GetOrCreate(cacheKey,
             () =>
             {
                 return GetEntityInfoNoCache(type);
