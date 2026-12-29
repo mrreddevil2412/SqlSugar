@@ -193,7 +193,7 @@ namespace SqlSugar
                     {
                         return true;
                     }
-                    if (columnInfo?.SqlParameterDbType is System.Data.DbType)
+                    if (columnInfo?.SqlParameterDbType is Enum)
                     {
                         return true;
                     }
@@ -216,10 +216,8 @@ namespace SqlSugar
             }
             else 
             {
-                var paramter = new SugarParameter("@Common" + index, value)
-                {
-                    DbType = (System.Data.DbType)columnInfo.SqlParameterDbType 
-                };
+                var paramter = new SugarParameter("@Common" + index, value);
+                UtilMethods.SetParameterDbType(paramter, columnInfo.SqlParameterDbType);
                 if (columnInfo.SqlParameterSize!=null&& columnInfo.SqlParameterSize.ObjToInt()>0) 
                 {
                     paramter.Size= columnInfo.SqlParameterSize.ObjToInt();

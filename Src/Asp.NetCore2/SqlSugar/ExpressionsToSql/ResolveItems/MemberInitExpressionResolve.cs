@@ -80,6 +80,14 @@ namespace SqlSugar
                         this.Context.Parameters.Add(p);
                         continue;
                     }
+                    else if (columnInfo?.SqlParameterDbType is Enum && !(columnInfo.SqlParameterDbType is System.Data.DbType) && ExpressionTool.NoParameterOrSqlfunc(item))
+                    {
+                        // Driver type (NpgsqlDbType.Jsonb): the parameter must carry it, as Insertable does.
+                        var parameterName = AppendParameter(ExpressionTool.DynamicInvoke(item));
+                        UtilMethods.SetParameterDbType(this.Context.Parameters.Last(), columnInfo.SqlParameterDbType);
+                        this.Context.Result.Append(base.Context.GetEqString(memberName, parameterName));
+                        continue;
+                    }
                 }
 
                 if ((item is MemberExpression) && ((MemberExpression)item).Expression == null)

@@ -2164,6 +2164,7 @@ namespace SqlSugar
                 pars = this.QueryBuilder.Parameters.Select(it => new SugarParameter(it.ParameterName, it.Value)
                 {
                     DbType = it.DbType,
+                    CustomDbType = it.CustomDbType,
                     Value = it.Value,
                     ParameterName = it.ParameterName,
                     Direction = it.Direction,

@@ -128,10 +128,7 @@ namespace SqlSugar
                     {
                         continue;
                     }
-                    else if (item.SqlParameterDbType is System.Data.DbType dbtype) 
-                    {
-                        paramters.DbType = dbtype;
-                    }
+                    UtilMethods.SetParameterDbType(paramters, item.SqlParameterDbType);
                     if (item.IsJson)
                     {
                         paramters.IsJson = true;

@@ -521,10 +521,7 @@ namespace SqlSugar
                         parameter.IsJson = true;
                         SqlBuilder.ChangeJsonType(parameter);
                     }
-                    if (item.SqlParameterDbType is System.Data.DbType dbtype)
-                    {
-                        parameter.DbType = dbtype;
-                    }
+                    UtilMethods.SetParameterDbType(parameter, item.SqlParameterDbType);
                     if (item.IsArray)
                     {
                         parameter.IsArray = true;

@@ -2020,6 +2020,17 @@ namespace SqlSugar
         }
 
 
+        /// <summary>
+        /// Applies [SugarColumn(SqlParameterDbType = ...)]: a System.Data.DbType, or the enum of the driver
+        /// (NpgsqlDbType, SqlDbType, OracleDbType) which the provider reads from CustomDbType.
+        /// </summary>
+        internal static void SetParameterDbType(SugarParameter parameter, object sqlParameterDbType)
+        {
+            if (sqlParameterDbType is System.Data.DbType)
+                parameter.DbType = (System.Data.DbType)sqlParameterDbType;
+            else if (sqlParameterDbType is Enum)
+                parameter.CustomDbType = sqlParameterDbType;
+        }
         internal static void AddDiscrimator<T>(Type type, ISugarQueryable<T> queryable,string shortName=null)
         {
             var entityInfo = queryable.Context?.EntityMaintenance?.GetEntityInfoWithAttr(type);

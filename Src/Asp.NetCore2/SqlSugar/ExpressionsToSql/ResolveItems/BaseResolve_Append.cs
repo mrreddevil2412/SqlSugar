@@ -166,9 +166,10 @@ namespace SqlSugar
             else if (value.ObjToString() != "NULL" && !parameter.ValueIsNull)
             {
                 EntityColumnInfo columnInfo = GetColumnInfo(oppoSiteExpression);
-                if (columnInfo != null && columnInfo.SqlParameterDbType != null && columnInfo.SqlParameterDbType is System.Data.DbType)
+                if (columnInfo != null && columnInfo.SqlParameterDbType is Enum)
                 {
-                    var p = new SugarParameter(appendValue, value, (System.Data.DbType)columnInfo.SqlParameterDbType);
+                    var p = new SugarParameter(appendValue, value);
+                    UtilMethods.SetParameterDbType(p, columnInfo.SqlParameterDbType);
                     if (columnInfo.SqlParameterSize != null)
                     {
                         p.Size = columnInfo.SqlParameterSize.ObjToInt();
