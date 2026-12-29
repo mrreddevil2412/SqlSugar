@@ -285,7 +285,7 @@ namespace SqlSugar
                 resolveExpress.SqlFuncServices = Context.CurrentConnectionConfig.ConfigureExternalServices == null ? null : Context.CurrentConnectionConfig.ConfigureExternalServices.SqlFuncServices;
             };
             resolveExpress.Resolve(expression, resolveType);
-            this.Parameters.AddRange(resolveExpress.Parameters.Select(it => new SugarParameter(it.ParameterName, it.Value, it.DbType) {  Size=it.Size,TypeName=it.TypeName, IsNvarchar2=it.IsNvarchar2}));
+            this.Parameters.AddRange(resolveExpress.Parameters.Select(it => new SugarParameter(it.ParameterName, it.Value, it.DbType) {  Size=it.Size,TypeName=it.TypeName, IsNvarchar2=it.IsNvarchar2, CustomDbType=it.CustomDbType}));
             var result = resolveExpress.Result; 
             var isSingleTableHasSubquery = IsSingle() && resolveExpress.SingleTableNameSubqueryShortName.HasValue();
             if (isSingleTableHasSubquery)
@@ -386,19 +386,31 @@ namespace SqlSugar
         {
             if (!IsDisabledGobalFilter && this.Context.QueryFilter.GetFilterList.HasValue())
             {
-                var gobalFilterList = this.Context.QueryFilter.GetFilterList.Where(it => it.FilterName.IsNullOrEmpty()).ToList();
-                if (this.RemoveFilters != null && this.RemoveFilters.Length > 0) 
+                // A host registers one filter per entity (hundreds): copy only the few that concern this query.
+                var tableFilters = new List<SqlFilterItem>();
+                var sqlFilters = new List<SqlFilterItem>();
+                foreach (var item in this.Context.QueryFilter.GetFilterList)
                 {
-                    gobalFilterList = gobalFilterList.Where(it => !this.RemoveFilters.Contains(it.type)).ToList();
-                }
-                foreach (var item in gobalFilterList)
-                {
-                    if (item.GetType().Name.StartsWith("TableFilterItem"))
+                    if (!item.FilterName.IsNullOrEmpty())
+                        continue;
+                    if (this.RemoveFilters != null && this.RemoveFilters.Length > 0 && this.RemoveFilters.Contains(item.type))
+                        continue;
+                    var kind = item.GetType().Name;
+                    if (kind.StartsWith("TableFilterItem", StringComparison.Ordinal))
                     {
-                        AppendTableFilter(item);
+                        if (!IsUnrelatedTableFilter(item.type))
+                            tableFilters.Add(item);
+                    }
+                    else if (kind == "SqlFilterItem")
+                    {
+                        sqlFilters.Add(item);
                     }
                 }
-                foreach (var item in gobalFilterList.Where(it=>it.GetType().Name=="SqlFilterItem").Where(it => it.IsJoinQuery == !IsSingle()))
+                foreach (var item in tableFilters)
+                {
+                    AppendTableFilter(item);
+                }
+                foreach (var item in sqlFilters.Where(it => it.IsJoinQuery == !IsSingle()))
                 {
                     var filterResult = item.FilterValue(this.Context);
                     WhereInfos.Add(this.Builder.AppendWhereOrAnd(this.WhereInfos.IsNullOrEmpty(), filterResult.Sql + UtilConstants.Space));
@@ -411,12 +423,36 @@ namespace SqlSugar
             }
         }
 
+        /// <summary>
+        /// True when AppendTableFilter would return without adding anything: the filter's entity is not in this query. The tests are
+        /// the ones AppendTableFilter makes itself (isSingle branch, last else branch), so a filter it would apply is never skipped.
+        /// No lambda here: AppendTableFilter captures variables, so calling it allocates a closure for every registered filter.
+        /// </summary>
+        private bool IsUnrelatedTableFilter(Type childType)
+        {
+            if (childType == this.EntityType)
+                return false;
+            if (IsSingle())
+                return !(childType.IsInterface && Array.IndexOf(this.EntityType.GetInterfaces(), childType) >= 0);
+            if (childType.IsInterface || this.EasyJoinInfos.Count > 0)
+                return false;
+            var entityInfo = this.Context.EntityMaintenance.GetEntityInfoWithAttr(childType);
+            foreach (var join in this.JoinQueryInfos)
+            {
+                if (join.EntityType == childType
+                    || join.TableName.Equals(entityInfo.DbTableName, StringComparison.CurrentCultureIgnoreCase)
+                    || join.TableName.Equals(entityInfo.EntityName, StringComparison.CurrentCultureIgnoreCase))
+                    return false;
+            }
+            return true;
+        }
+
         private void AppendTableFilter(SqlFilterItem item)
         {
+            Type ChildType = item.type;
             BindingFlags flag = BindingFlags.Instance | BindingFlags.NonPublic |BindingFlags.Public;
             Type type = item.GetType();
             PropertyInfo field = type.GetProperty("exp", flag);
-            Type ChildType = item.type;
             var entityInfo = this.Context.EntityMaintenance.GetEntityInfoWithAttr(ChildType);
             var exp = field.GetValue(item, null) as Expression;
             var isMain = ChildType == this.EntityType||(ChildType.IsInterface&& this.EntityType.GetInterfaces().Any(it => it == ChildType));
@@ -1127,6 +1163,21 @@ namespace SqlSugar
             return this.Builder.GetTranslationTableName(result);
         }
 
+        /// <summary>
+        /// The parameters of a clause belong to the joined tables by position, so (x, _) =&gt; ... works on a join
+        /// written as (p, t) =&gt; .... Returns the clause with the names of the join, which are the SQL aliases.
+        /// Still throws when the position may not be what the caller means: see <see cref="JoinAliasReplacer"/>.
+        /// </summary>
+        public TExpression UseJoinAliases<TExpression>(TExpression expression, string methodName) where TExpression : Expression
+        {
+            var join = this.JoinExpression as LambdaExpression;
+            var clause = expression as LambdaExpression;
+            if (join == null || clause == null || IsSingle())
+            {
+                return expression;
+            }
+            return (TExpression)(Expression)JoinAliasReplacer.Replace(clause, join.Parameters, methodName, this.SelectValue is Expression);
+        }
         public void CheckExpression(Expression expression, string methodName)
         {
             if (IsSingle() == false && this.JoinExpression != null)
@@ -1176,6 +1227,20 @@ namespace SqlSugar
                     }
                 }
             }
+        }
+        /// <summary>
+        /// The same for the condition of one more joined table: its last parameter names the new table.
+        /// </summary>
+        public Expression UseJoinAliasesForJoin(Expression expression)
+        {
+            var join = this.JoinExpression as LambdaExpression;
+            var clause = expression as LambdaExpression;
+            if (join == null || clause == null || IsSingle() || clause.Parameters.Count != join.Parameters.Count + 1)
+            {
+                CheckExpressionNew(expression, "Join");
+                return expression;
+            }
+            return JoinAliasReplacer.Replace(clause, join.Parameters, "Join", this.SelectValue is Expression);
         }
         private bool IsSingleSubToList()
         {

@@ -41,8 +41,8 @@ namespace SqlSugar
                 var pks = GetPrimaryKeys();
                 foreach (var item in InsertBuilder.DbColumnInfoList)
                 {
-                    var isPk = pks.Any(y => y.Equals(item.DbColumnName, StringComparison.CurrentCultureIgnoreCase)) || item.IsPrimarykey;
-                    if (isPk && item.PropertyType == UtilConstants.GuidType && item.Value is Guid guid && guid == Guid.Empty)
+                    // Runs for every column of every row: test the value first, and look the key up without a lambda.
+                    if (item.PropertyType == UtilConstants.GuidType && item.Value is Guid guid && guid == Guid.Empty && (item.IsPrimarykey || IsKeyName(pks, item.DbColumnName)))
                     {
                         if (StaticConfig.CustomGuidFunc != null)
                         {
@@ -56,8 +56,7 @@ namespace SqlSugar
                         {
                             item.Value = Guid.NewGuid();
                         }
-                        if (InsertObjs.First().GetType().GetProperties().Any(it => it.Name == item.PropertyName))
-                            InsertObjs.First().GetType().GetProperties().First(it => it.Name == item.PropertyName).SetValue(InsertObjs.First(), item.Value, null);
+                        SetFirstObjectValue(item.PropertyName, item.Value);
                     }
                 }
             }
@@ -68,6 +67,22 @@ namespace SqlSugar
             RestoreMapping();
             Before(sql);
             return sql;
+        }
+        private static bool IsKeyName(List<string> pks, string name)
+        {
+            foreach (var pk in pks)
+            {
+                if (pk.Equals(name, StringComparison.CurrentCultureIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+        private void SetFirstObjectValue(string propertyName, object value)
+        {
+            var first = InsertObjs.First();
+            var property = first.GetType().GetProperties().FirstOrDefault(it => it.Name == propertyName);
+            if (property != null)
+                property.SetValue(first, value, null);
         }
         protected void AutoRemoveDataCache()
         {
@@ -128,10 +143,7 @@ namespace SqlSugar
                     {
                         continue;
                     }
-                    else if (item.SqlParameterDbType is System.Data.DbType dbtype) 
-                    {
-                        paramters.DbType = dbtype;
-                    }
+                    UtilMethods.SetParameterDbType(paramters, item.SqlParameterDbType);
                     if (item.IsJson)
                     {
                         paramters.IsJson = true;
@@ -402,19 +414,9 @@ namespace SqlSugar
             {
                 return propertyName;
             }
-            if (this.Context.MappingColumns.Any(it => it.EntityName.Equals(EntityInfo.EntityName, StringComparison.CurrentCultureIgnoreCase)))
-            {
-                this.MappingColumnList = this.Context.MappingColumns.Where(it => it.EntityName.Equals(EntityInfo.EntityName, StringComparison.CurrentCultureIgnoreCase)).ToList();
-            }
-            if (MappingColumnList == null || !MappingColumnList.Any())
-            {
-                return propertyName;
-            }
-            else
-            {
-                var mappInfo = this.MappingColumnList.FirstOrDefault(it => it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
-                return mappInfo == null ? propertyName : mappInfo.DbColumnName;
-            }
+            // doji patch (sqlsugar-mapping-column-index): bản gốc chạy Any + Where(...).ToList() trên cả MappingColumns cho MỖI cột.
+            var mappInfo = this.Context.MappingColumns.FindColumn(EntityInfo.EntityName, propertyName);
+            return mappInfo == null ? propertyName : mappInfo.DbColumnName;
         }
 
         protected virtual List<string> GetPrimaryKeys()
@@ -700,7 +702,7 @@ namespace SqlSugar
                 catch (Exception ex)
                 {
                     this.Context.Ado.RollbackTran();
-                    throw ex;
+                    throw;
                 }
             }
         }

@@ -791,7 +791,7 @@ WHERE EVENT_OBJECT_TABLE = '" + tableName + "'");
                 {
                     return true;
                 }
-                throw ex;
+                throw;
             }
             return true;
         }

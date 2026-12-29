@@ -88,7 +88,7 @@ namespace SqlSugar.DistributedSystem.Snowflake
                     //exceptionCounter.incr(1);
                     //log.Error("clock is moving backwards.  Rejecting requests until %d.", _lastTimestamp);
                     throw new InvalidSystemClock(String.Format(
-                        "服务器时间出现回退你可以使用StaticConfig.CustomSnowFlakeTimeErrorFunc=【自定义方法】处理让他不报错返回新ID,Clock moved backwards.  Refusing to generate id for {0} milliseconds", _lastTimestamp - timestamp));
+                        ErrorMessage.GetThrowMessage("Clock moved backwards. Refusing to generate id for {0} milliseconds. Set StaticConfig.CustomSnowFlakeTimeErrorFunc to return an id instead of failing", "服务器时间出现回退你可以使用StaticConfig.CustomSnowFlakeTimeErrorFunc=【自定义方法】处理让他不报错返回新ID,Clock moved backwards.  Refusing to generate id for {0} milliseconds"), _lastTimestamp - timestamp));
                 }
 
                 if (_lastTimestamp == timestamp) 

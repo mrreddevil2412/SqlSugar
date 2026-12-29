@@ -75,6 +75,8 @@ namespace SqlSugar
 
         private void SettingDataType(Type type)
         {
+            // typeof(long?) and typeof(long) describe the same column type; without this the parameter falls through to AnsiString.
+            type = type == null ? null : Nullable.GetUnderlyingType(type) ?? type;
             if (type == UtilConstants.ByteArrayType)
             {
                 this.DbType = System.Data.DbType.Binary;
@@ -174,12 +176,14 @@ namespace SqlSugar
             else if (type?.Name == "TimeOnly")
             {
                 this.DbType = System.Data.DbType.Time;
-                this.Value =UtilMethods.TimeOnlyToTimeSpan(this.Value);
+                if (this.Value != null && this.Value != DBNull.Value)
+                    this.Value =UtilMethods.TimeOnlyToTimeSpan(this.Value);
             }
             else if (type?.Name == "DateOnly")
             {
                 this.DbType = System.Data.DbType.Date;
-                this.Value =Convert.ToDateTime(UtilMethods.DateOnlyToDateTime(this.Value));
+                if (this.Value != null && this.Value != DBNull.Value)
+                    this.Value =Convert.ToDateTime(UtilMethods.DateOnlyToDateTime(this.Value));
             }
             else if (type?.FullName == "Newtonsoft.Json.Linq.JObject" || type?.FullName == "Newtonsoft.Json.Linq.JArray" || type?.FullName == "Newtonsoft.Json.Linq.JValue")
             {

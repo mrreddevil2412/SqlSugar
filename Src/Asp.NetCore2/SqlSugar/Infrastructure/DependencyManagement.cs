@@ -127,7 +127,7 @@ namespace SqlSugar
                 }
                 catch  
                 {
-                    var message = "需要引用Kdbndp.dll,Github搜索sqlsugar源码里面有";
+                    var message = ErrorMessage.GetThrowMessage("Need a reference to Kdbndp.dll, it is in the SqlSugar source on GitHub", "需要引用Kdbndp.dll,Github搜索sqlsugar源码里面有");
                     throw new Exception(message);
                 }
             }
@@ -145,7 +145,7 @@ namespace SqlSugar
                 }
                 catch  
                 {
-                    var message = "需要引用DmProvider.dll,Github搜索sqlsugar源码里面有";
+                    var message = ErrorMessage.GetThrowMessage("Need a reference to DmProvider.dll, it is in the SqlSugar source on GitHub", "需要引用DmProvider.dll,Github搜索sqlsugar源码里面有");
                     throw new Exception(message);
                 }
             }
@@ -163,7 +163,7 @@ namespace SqlSugar
                 }
                 catch  
                 {
-                    var message = "需要引用Oscar.Data.SqlClient.dll,Github搜索sqlsugar源码里面有";
+                    var message = ErrorMessage.GetThrowMessage("Need a reference to Oscar.Data.SqlClient.dll, it is in the SqlSugar source on GitHub", "需要引用Oscar.Data.SqlClient.dll,Github搜索sqlsugar源码里面有");
                     throw new Exception(message);
                 }
             }

@@ -235,13 +235,7 @@ namespace SqlSugar
             }
             if (entityInfo.Columns.Any(it => it.EntityName == entityInfo.EntityName))
             {
-                var mappingColumnInfos = this.MappingColumns.Where(it => it.EntityName == entityInfo.EntityName);
-                foreach (var item in entityInfo.Columns.Where(it => it.IsIgnore == false))
-                {
-                    if (!mappingColumnInfos.Any(it => it.PropertyName == item.PropertyName))
-                        if (item.PropertyName != item.DbColumnName && item.DbColumnName.HasValue())
-                            this.MappingColumns.Add(item.PropertyName, item.DbColumnName, item.EntityName);
-                }
+                this.MappingColumns.AddMissing(entityInfo);
                 var ignoreInfos = this.IgnoreColumns.Where(it => it.EntityName == entityInfo.EntityName);
                 foreach (var item in entityInfo.Columns.Where(it => it.IsIgnore))
                 {

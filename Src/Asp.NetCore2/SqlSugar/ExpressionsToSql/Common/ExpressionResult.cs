@@ -56,7 +56,7 @@ namespace SqlSugar
         public bool LastCharIsSpace{
             get {
                 if (_Result == null|| _Result.Length==0) return true;
-                return _Result.ToString().Last() == UtilConstants.SpaceChar;
+                return _Result[_Result.Length - 1] == UtilConstants.SpaceChar;
             }
         }
         #endregion
@@ -111,7 +111,8 @@ namespace SqlSugar
         public bool Contains(string value)
         {
             if (this.Result.Equals(value)) return true;
-            return (this.Result.ToString().ToLower().Contains(value?.ToLower()));
+            if (value != null && value.Length > this.Result.Length) return false;
+            return this.Result.ToString().Contains(value, StringComparison.OrdinalIgnoreCase);
         }
 
         internal void Insert(int index, string value)

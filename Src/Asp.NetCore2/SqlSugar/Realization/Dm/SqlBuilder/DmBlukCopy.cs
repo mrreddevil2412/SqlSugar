@@ -33,7 +33,7 @@ namespace SqlSugar
             catch (Exception ex)
             {
                 CloseDb();
-                throw ex;
+                throw;
             }
             CloseDb();
             return DbColumnInfoList.Count;
@@ -58,7 +58,7 @@ namespace SqlSugar
             catch (Exception ex)
             {
                 CloseDb();
-                throw ex;
+                throw;
             }
             CloseDb();
             return DbColumnInfoList.Count;

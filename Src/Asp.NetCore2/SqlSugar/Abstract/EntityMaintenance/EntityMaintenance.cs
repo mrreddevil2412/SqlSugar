@@ -22,7 +22,7 @@ namespace SqlSugar
         }
         public EntityInfo GetEntityInfo(Type type)
         {
-            var attr = type?.GetCustomAttribute<TenantAttribute>();
+            var attr = type?.GetTypeAttribute<TenantAttribute>();
             if (attr == null)
             {
                 return _GetEntityInfo(type);
@@ -45,10 +45,24 @@ namespace SqlSugar
             }
         }
 
+        // The cache key text of each (type, ConfigId). Grows with the entity cache it points into, one short string per entry.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), string> _entityCacheKeys =
+            new System.Collections.Concurrent.ConcurrentDictionary<(Type, string), string>();
+
         private EntityInfo _GetEntityInfo(Type type)
         {
-            string cacheKey = "GetEntityInfo" + type.GetHashCode() + type.FullName + this.Context?.CurrentConnectionConfig?.ConfigId;
-            return this.Context.Utilities.GetReflectionInoCacheInstance().GetOrCreate(cacheKey,
+            var cacheKey = _entityCacheKeys.GetOrAdd((type, this.Context?.CurrentConnectionConfig?.ConfigId?.ToString()),
+                key => "GetEntityInfo" + key.Item1.GetHashCode() + key.Item1.FullName + key.Item2);
+            var cache = this.Context.Utilities.GetReflectionInoCacheInstance();
+            // Built-in cache: read without the closure GetOrCreate needs. A custom cache service is still called the same way.
+            if (cache.GetType() == typeof(ReflectionInoCacheService) && ReflectionInoCore<EntityInfo>.GetInstance().TryGet(cacheKey, out var cached))
+                return cached;
+            return CreateEntityInfo(cache, cacheKey, type);
+        }
+
+        private EntityInfo CreateEntityInfo(ICacheService cache, string cacheKey, Type type)
+        {
+            return cache.GetOrCreate(cacheKey,
             () =>
             {
                 return GetEntityInfoNoCache(type);
@@ -468,14 +482,14 @@ namespace SqlSugar
         {
             column.IsIgnore = true;
             column.IsOwnsOne = true;
-            Check.ExceptionEasy(property.PropertyType.IsClass() == false, column.PropertyName + " IsOwnsOne必须用在类上面", column.PropertyName + "IsOwnsOne must be used on the class");
-            Check.ExceptionEasy(property.PropertyType.FullName.IsCollectionsList() == true, column.PropertyName + " IsOwnsOne必须用在类上面", column.PropertyName + "IsOwnsOne must be used on the class");
+            Check.ExceptionEasy(property.PropertyType.IsClass() == false, column.PropertyName + " IsOwnsOne must be used on the class", column.PropertyName + " IsOwnsOne必须用在类上面");
+            Check.ExceptionEasy(property.PropertyType.FullName.IsCollectionsList() == true, column.PropertyName + " IsOwnsOne must be used on the class", column.PropertyName + " IsOwnsOne必须用在类上面");
             var ownsOne = this.GetEntityInfoNoCache(property.PropertyType);
             foreach (var item in ownsOne.Columns)
             {
                 if (result.Columns.Any(it => it.PropertyName.EqualCase(item.PropertyName) || it.DbColumnName.EqualCase(item.DbColumnName)))
                 {
-                    Check.ExceptionEasy($" {result.EntityName} "+ item.PropertyName+ " 存在重复定义 (IsOwnsOne) ", $" {result.EntityName} " + item.PropertyName + " Duplicate definition exists (IsOwnsOne)");
+                    Check.ExceptionEasy($" {result.EntityName} " + item.PropertyName + " Duplicate definition exists (IsOwnsOne)", $" {result.EntityName} "+ item.PropertyName+ " 存在重复定义 (IsOwnsOne) ");
                 }
                 item.ForOwnsOnePropertyInfo = column.PropertyInfo;
                 result.Columns.Add(item);

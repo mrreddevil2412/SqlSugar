@@ -84,8 +84,8 @@ namespace SqlSugar
         {
             SqlSugarProvider result = null;
             var key = GetKey(); ;
-            StackTrace st = new StackTrace(true);
-            var methods = st.GetFrames();
+            // The constructor has just captured this stack in GetKey; the callers are the same.
+            var methods = isInit && frames != null ? frames : new StackTrace(false).GetFrames();
             var isAsync = UtilMethods.IsAnyAsyncMethod(methods);
             if (isAsync)
             {
@@ -106,7 +106,7 @@ namespace SqlSugar
             var key= "SqlSugarProviderScope_" + conn.CurrentConnectionConfig.ConfigId;
             if (frames == null)
             {
-                frames = new StackTrace(true).GetFrames();
+                frames = new StackTrace(false).GetFrames();
             }
             if (frames.Length >= 0)
             {

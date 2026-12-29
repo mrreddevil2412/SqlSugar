@@ -109,7 +109,7 @@ namespace SqlSugar
             }
             else if (method.Method.Name == "WhereIF")
             {
-                var isOk = LambdaExpression.Lambda(method.Arguments[1]).Compile().DynamicInvoke();
+                var isOk = LambdaExpression.Lambda(method.Arguments[1]).Compile(true).DynamicInvoke();
                 if (isOk.ObjToBool())
                 {
                     var exp = method.Arguments[2];

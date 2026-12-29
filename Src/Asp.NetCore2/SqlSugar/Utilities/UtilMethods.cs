@@ -38,7 +38,7 @@ namespace SqlSugar
             bool isList = targetType.IsGenericType && targetType.GetGenericTypeDefinition() == typeof(List<>);
 
             if (!isArray && !isList)
-                throw new ArgumentException("目标类型必须是数组或List类型");
+                throw new ArgumentException(ErrorMessage.GetThrowMessage("The target type must be an array or List", "目标类型必须是数组或List类型"));
 
             elementType = isArray ? targetType.GetElementType() : targetType.GetGenericArguments()[0];
 
@@ -268,6 +268,48 @@ namespace SqlSugar
                 _Size = it._Size
             });
             return newParameters.ToList();
+        }
+        /// <summary>
+        /// Without a type a null is sent as text, which PostgreSQL rejects for date, time and uuid columns (42804).
+        /// </summary>
+        internal static void SetNullParameterDbType(SugarParameter parameter, Type type)
+        {
+            switch (type.FullName)
+            {
+                case "System.DateOnly":
+                    parameter.DbType = System.Data.DbType.Date;
+                    break;
+                case "System.TimeOnly":
+                case "System.TimeSpan":
+                    parameter.DbType = System.Data.DbType.Time;
+                    break;
+                case "System.Guid":
+                    parameter.DbType = System.Data.DbType.Guid;
+                    break;
+            }
+        }
+        /// <summary>
+        /// A class that can only be created with constructor arguments, such as a positional record.
+        /// </summary>
+        internal static bool IsConstructorOnly(Type type)
+        {
+            return type.IsClass && !type.IsAbstract && !type.IsArray && type != UtilConstants.StringType &&
+                   type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null) == null;
+        }
+        /// <summary>
+        /// The member a constructor argument ends up in: the property of the same name (field for ValueTuple), or null.
+        /// </summary>
+        internal static string GetConstructorMemberName(NewExpression expression, int index)
+        {
+            var type = expression.Type;
+            var isOwnStruct = type.IsValueType && type.Namespace != "System";
+            if (expression.Constructor == null || !(IsConstructorOnly(type) || isOwnStruct || ValueTupleReader.IsValueTuple(type)))
+            {
+                return null;
+            }
+            var name = expression.Constructor.GetParameters()[index].Name;
+            return type.GetProperties().FirstOrDefault(it => it.Name.EqualCase(name))?.Name
+                ?? type.GetFields().FirstOrDefault(it => it.Name.EqualCase(name))?.Name;
         }
         public static bool IsTuple(Type tType, List<PropertyInfo> classProperties)
         {
@@ -1459,7 +1501,7 @@ namespace SqlSugar
                             var parameter = callItem.GetType().GetProperties().FirstOrDefault(it => it.Name == "Value");
                             if (parameter == null)
                             {
-                                var value = LambdaExpression.Lambda(callItem).Compile().DynamicInvoke();
+                                var value = LambdaExpression.Lambda(callItem).Compile(true).DynamicInvoke();
                                 methodParameters.Add(value);
                             }
                             else
@@ -1954,7 +1996,7 @@ namespace SqlSugar
             }
         }
 
-        [Obsolete("请使用新名字：FieldNameSql")]
+        [Obsolete("Use the new name: FieldNameSql")]
         public static string FiledNameSql()
         {
             return $"[value=sql{UtilConstants.ReplaceKey}]";
@@ -1975,6 +2017,24 @@ namespace SqlSugar
             return method.Invoke(value, new object[] { });
         }
 
+        /// <summary>
+        /// yyyy-MM-dd of a DateOnly (what Npgsql 10 returns for date), DateTime or text. DateOnly is not IConvertible.
+        /// </summary>
+        internal static string GetDateText(object value)
+        {
+            var date = value.GetType().FullName == "System.DateOnly" ? (IFormattable)value : Convert.ToDateTime(value);
+            return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        /// <summary>
+        /// Time of a TimeOnly (what Npgsql 10 returns for time), TimeSpan, DateTime or text, with the fraction of the second.
+        /// </summary>
+        internal static string GetTimeText(object value)
+        {
+            if (value is TimeSpan)
+                return ((TimeSpan)value).ToString("c", CultureInfo.InvariantCulture);
+            var time = value.GetType().FullName == "System.TimeOnly" ? (IFormattable)value : Convert.ToDateTime(value);
+            return time.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture);
+        }
         internal static object DateOnlyToDateTime(object value)
         {
             if (value is DateTime)
@@ -2020,6 +2080,17 @@ namespace SqlSugar
         }
 
 
+        /// <summary>
+        /// Applies [SugarColumn(SqlParameterDbType = ...)]: a System.Data.DbType, or the enum of the driver
+        /// (NpgsqlDbType, SqlDbType, OracleDbType) which the provider reads from CustomDbType.
+        /// </summary>
+        internal static void SetParameterDbType(SugarParameter parameter, object sqlParameterDbType)
+        {
+            if (sqlParameterDbType is System.Data.DbType)
+                parameter.DbType = (System.Data.DbType)sqlParameterDbType;
+            else if (sqlParameterDbType is Enum)
+                parameter.CustomDbType = sqlParameterDbType;
+        }
         internal static void AddDiscrimator<T>(Type type, ISugarQueryable<T> queryable,string shortName=null)
         {
             var entityInfo = queryable.Context?.EntityMaintenance?.GetEntityInfoWithAttr(type);

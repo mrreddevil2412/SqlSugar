@@ -7,13 +7,14 @@ using System.Text;
 using System.Threading.Tasks;
 using Npgsql;
 using NpgsqlTypes;
-
+using System.Text.RegularExpressions;
 namespace SqlSugar
 {
     public partial class PostgreSQLProvider : AdoProvider
     {
-        public PostgreSQLProvider() 
+        public PostgreSQLProvider()
         {
+            this.IsOpenAsync = true;
 
             if (StaticConfig.AppContext_ConvertInfinityDateTime == false)
             {
@@ -80,6 +81,92 @@ namespace SqlSugar
             CheckConnection();
             return sqlCommand;
         }
+        public override async Task<DbCommand> GetCommandAsync(string sql, SugarParameter[] parameters)
+        {
+            NpgsqlCommand sqlCommand = new NpgsqlCommand(sql, (NpgsqlConnection)this.Connection);
+            sqlCommand.CommandType = this.CommandType;
+            sqlCommand.CommandTimeout = this.CommandTimeOut;
+            if (this.Transaction != null)
+            {
+                sqlCommand.Transaction = (NpgsqlTransaction)this.Transaction;
+            }
+            if (parameters.HasValue())
+            {
+                IDataParameter[] ipars = ToIDbDataParameter(parameters);
+                sqlCommand.Parameters.AddRange((NpgsqlParameter[])ipars);
+            }
+            await CheckConnectionAsync();
+            return sqlCommand;
+        }
+        /// <summary>
+        /// The base version runs the synchronous GetDataSetAll in Task.Run, so it holds a thread-pool thread for the whole
+        /// open + query + read. This one awaits each step; tables and columns are built as NpgsqlDataAdapter.Fill(DataSet) does.
+        /// </summary>
+        public override async Task<DataSet> GetDataSetAllAsync(string sql, params SugarParameter[] parameters)
+        {
+            if (this.Context.CurrentConnectionConfig?.SqlMiddle?.IsSqlMiddle == true)
+                return await base.GetDataSetAllAsync(sql, parameters);
+            try
+            {
+                Async();
+                InitParameters(ref sql, parameters);
+                if (IsFormat(parameters))
+                    sql = FormatSql(sql);
+                SetConnectionStart(sql);
+                if (this.ProcessingEventStartingSQL != null)
+                    ExecuteProcessingSQL(ref sql, ref parameters);
+                ExecuteBefore(sql, parameters);
+                var token = this.CancellationToken ?? System.Threading.CancellationToken.None;
+                var ds = new DataSet();
+                using (var sqlCommand = await GetCommandAsync(sql, parameters))
+                {
+                    using (var reader = await sqlCommand.ExecuteReaderAsync(token))
+                    {
+                        do
+                        {
+                            ds.Tables.Add(await ReadTableAsync(reader, token));
+                        } while (await reader.NextResultAsync(token));
+                    }
+                    if (this.IsClearParameters)
+                        sqlCommand.Parameters.Clear();
+                    ExecuteAfter(sql, parameters);
+                }
+                return ds;
+            }
+            catch (Exception ex)
+            {
+                SugarCatch(ex, sql, parameters);
+                CommandType = CommandType.Text;
+                if (ErrorEvent != null)
+                    ExecuteErrorEvent(sql, parameters, ex);
+                throw;
+            }
+            finally
+            {
+                if (this.IsAutoClose()) this.Close();
+                SetConnectionEnd(sql);
+            }
+        }
+        private static async Task<DataTable> ReadTableAsync(DbDataReader reader, System.Threading.CancellationToken token)
+        {
+            var table = new DataTable();
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                var name = reader.GetName(i).Trim();
+                table.Columns.Add(new DataColumn(table.Columns.Contains(name) ? name + i : name, reader.GetFieldType(i)));
+            }
+            while (await reader.ReadAsync(token))
+            {
+                var row = table.NewRow();
+                for (int i = 0; i < table.Columns.Count; i++)
+                {
+                    row[i] = reader.GetValue(i);
+                }
+                table.Rows.Add(row);
+            }
+            table.AcceptChanges();
+            return table;
+        }
         public override void SetCommandToAdapter(IDataAdapter dataAdapter, DbCommand command)
         {
             ((NpgsqlDataAdapter)dataAdapter).SelectCommand = (NpgsqlCommand)command;
@@ -108,6 +195,12 @@ namespace SqlSugar
                 {
                     parameter.DbType = System.Data.DbType.DateTime;
                     parameter.Value = DBNull.Value;
+                }
+                if (parameter.IsArray == false && IsArrayValue(parameter.Value))
+                {
+                    // ANY(@ids): Npgsql takes the array type from the elements (long -> bigint[], DateTime keeps its time).
+                    result[index++] = new NpgsqlParameter(parameter.ParameterName, parameter.Value);
+                    continue;
                 }
                 var sqlParameter = new NpgsqlParameter();
                 sqlParameter.ParameterName = parameter.ParameterName;
@@ -176,6 +269,27 @@ namespace SqlSugar
         //        parameter.DbType = System.Data.DbType.UInt64;
         //    }
         //}
+
+        /// <summary>ANY(@ids), ALL(@ids), SOME(@ids), unnest(@ids), with or without a cast: every use of the parameter is an array operand.</summary>
+        protected override bool IsArrayOperand(string sql, SugarParameter parameter)
+        {
+            if (!IsArrayValue(parameter.Value) || string.IsNullOrEmpty(sql) || string.IsNullOrEmpty(parameter.ParameterName))
+                return false;
+            var name = "[@:]" + Regex.Escape(parameter.ParameterName.TrimStart('@', ':')) + @"(?!\w)";
+            var asArray = Regex.Matches(sql, @"\b(?:ANY|ALL|SOME|UNNEST)\s*\(\s*" + name, RegexOptions.IgnoreCase).Count;
+            return asArray > 0 && asArray == Regex.Matches(sql, name, RegexOptions.IgnoreCase).Count;
+        }
+
+        private static bool IsArrayValue(object value)
+        {
+            var type = value?.GetType();
+            if (type == null || type == UtilConstants.ByteArrayType)
+                return false;
+            var element = type.IsArray ? type.GetElementType()
+                : type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>) ? type.GetGenericArguments()[0]
+                : null;
+            return element != null && !(Nullable.GetUnderlyingType(element) ?? element).IsEnum;
+        }
 
         private static void Array(SugarParameter parameter, NpgsqlParameter sqlParameter)
         {

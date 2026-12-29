@@ -110,12 +110,7 @@ namespace SqlSugar
                 {
                     Check.ExceptionEasy($"{value} format error  ", value + "不能存在  空格+【update drop 等】+/ ");
                 }
-                else if (value.ToLower().Contains(" update ")
-                    || value.ToLower().Contains(" delete ")
-                    || value.ToLower().Contains(" drop ")
-                    || value.ToLower().Contains(" alert ")
-                    || value.ToLower().Contains(" create ")
-                    || value.ToLower().Contains(" insert "))
+                else if (IsUpdateSql(value, " ", " "))
                 {
                     Check.ExceptionEasy($"{value} format error  ", value + "不能存在  空格+【update drop 等】+空格 ");
                 }
@@ -125,12 +120,12 @@ namespace SqlSugar
 
         private static bool IsUpdateSql(string value,string left ,string right)
         {
-            return value.ToLower().Contains(left+"update"+right)
-                             || value.ToLower().Contains(left + "delete" + right)
-                             || value.ToLower().Contains(left + "drop" + right)
-                             || value.ToLower().Contains(left + "alert" + right)
-                             || value.ToLower().Contains(left + "create" + right)
-                             || value.ToLower().Contains(left + "insert" + right);
+            return value.Contains(left + "update" + right, StringComparison.OrdinalIgnoreCase)
+                             || value.Contains(left + "delete" + right, StringComparison.OrdinalIgnoreCase)
+                             || value.Contains(left + "drop" + right, StringComparison.OrdinalIgnoreCase)
+                             || value.Contains(left + "alert" + right, StringComparison.OrdinalIgnoreCase)
+                             || value.Contains(left + "create" + right, StringComparison.OrdinalIgnoreCase)
+                             || value.Contains(left + "insert" + right, StringComparison.OrdinalIgnoreCase);
         }
         public static bool ContainsChinese(string input)
         {

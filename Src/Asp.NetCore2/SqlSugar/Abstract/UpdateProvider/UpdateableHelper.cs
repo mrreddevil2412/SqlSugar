@@ -521,10 +521,7 @@ namespace SqlSugar
                         parameter.IsJson = true;
                         SqlBuilder.ChangeJsonType(parameter);
                     }
-                    if (item.SqlParameterDbType is System.Data.DbType dbtype)
-                    {
-                        parameter.DbType = dbtype;
-                    }
+                    UtilMethods.SetParameterDbType(parameter, item.SqlParameterDbType);
                     if (item.IsArray)
                     {
                         parameter.IsArray = true;
@@ -613,19 +610,9 @@ namespace SqlSugar
             {
                 return propertyName;
             }
-            if (this.Context.MappingColumns.Any(it => it.EntityName.Equals(EntityInfo.EntityName, StringComparison.CurrentCultureIgnoreCase)))
-            {
-                this.MappingColumnList = this.Context.MappingColumns.Where(it => it.EntityName.Equals(EntityInfo.EntityName, StringComparison.CurrentCultureIgnoreCase)).ToList();
-            }
-            if (MappingColumnList == null || !MappingColumnList.Any())
-            {
-                return propertyName;
-            }
-            else
-            {
-                var mappInfo = this.MappingColumnList.FirstOrDefault(it => it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
-                return mappInfo == null ? propertyName : mappInfo.DbColumnName;
-            }
+            // doji patch (sqlsugar-mapping-column-index): bản gốc chạy Any + Where(...).ToList() trên cả MappingColumns cho MỖI cột.
+            var mappInfo = this.Context.MappingColumns.FindColumn(EntityInfo.EntityName, propertyName);
+            return mappInfo == null ? propertyName : mappInfo.DbColumnName;
         }
         protected List<string> GetPrimaryKeys()
         {

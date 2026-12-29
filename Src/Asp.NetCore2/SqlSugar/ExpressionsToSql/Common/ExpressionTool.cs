@@ -193,7 +193,7 @@ namespace SqlSugar
                     {
                         return true;
                     }
-                    if (columnInfo?.SqlParameterDbType is System.Data.DbType)
+                    if (columnInfo?.SqlParameterDbType is Enum)
                     {
                         return true;
                     }
@@ -216,10 +216,8 @@ namespace SqlSugar
             }
             else 
             {
-                var paramter = new SugarParameter("@Common" + index, value)
-                {
-                    DbType = (System.Data.DbType)columnInfo.SqlParameterDbType 
-                };
+                var paramter = new SugarParameter("@Common" + index, value);
+                UtilMethods.SetParameterDbType(paramter, columnInfo.SqlParameterDbType);
                 if (columnInfo.SqlParameterSize!=null&& columnInfo.SqlParameterSize.ObjToInt()>0) 
                 {
                     paramter.Size= columnInfo.SqlParameterSize.ObjToInt();
@@ -714,7 +712,7 @@ namespace SqlSugar
                 }
                 else if (expression is MethodCallExpression) 
                 {
-                    return LambdaExpression.Lambda(expression).Compile().DynamicInvoke();
+                    return LambdaExpression.Lambda(expression).Compile(true).DynamicInvoke();
                 }
                 else
                 {
@@ -723,7 +721,7 @@ namespace SqlSugar
             }
             catch  
             {
-                return LambdaExpression.Lambda(expression).Compile().DynamicInvoke();
+                return LambdaExpression.Lambda(expression).Compile(true).DynamicInvoke();
             }
         }
 
@@ -814,10 +812,10 @@ namespace SqlSugar
         {
             try
             {
-                object value = Expression.Lambda(expression).Compile().DynamicInvoke();
+                object value = Expression.Lambda(expression).Compile(true).DynamicInvoke();
                 if (value != null && value.GetType().IsClass() && value.GetType() != UtilConstants.StringType && memberExpression != null)
                 {
-                    value = Expression.Lambda(memberExpression).Compile().DynamicInvoke();
+                    value = Expression.Lambda(memberExpression).Compile(true).DynamicInvoke();
                 }
 
                 return value;

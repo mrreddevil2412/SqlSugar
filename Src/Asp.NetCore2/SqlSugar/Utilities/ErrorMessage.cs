@@ -44,16 +44,14 @@ namespace SqlSugar
 
         internal static string GetThrowMessage(string enMessage, string cnMessage, params string[] args)
         {
-            if (SugarLanguageType == LanguageType.Default)
-            {
-                List<string> formatArgs = new List<string>() { enMessage, cnMessage };
-                formatArgs.AddRange(args);
-                return string.Format(@"中文提示 : {1}
-English Message : {0}", formatArgs.ToArray());
-            }
-            else if (SugarLanguageType == LanguageType.English)
+            // Chinese only when it is asked for: LanguageType.Default used to print both languages.
+            if (SugarLanguageType == LanguageType.Default || SugarLanguageType == LanguageType.English)
             {
                 return enMessage;
+            }
+            else if (SugarLanguageType == LanguageType.Vietnamese)
+            {
+                return VietnameseMessages.Translate(enMessage);
             }
             else 
             {

@@ -80,12 +80,20 @@ namespace SqlSugar
                         this.Context.Parameters.Add(p);
                         continue;
                     }
+                    else if (columnInfo?.SqlParameterDbType is Enum && !(columnInfo.SqlParameterDbType is System.Data.DbType) && ExpressionTool.NoParameterOrSqlfunc(item))
+                    {
+                        // Driver type (NpgsqlDbType.Jsonb): the parameter must carry it, as Insertable does.
+                        var parameterName = AppendParameter(ExpressionTool.DynamicInvoke(item));
+                        UtilMethods.SetParameterDbType(this.Context.Parameters.Last(), columnInfo.SqlParameterDbType);
+                        this.Context.Result.Append(base.Context.GetEqString(memberName, parameterName));
+                        continue;
+                    }
                 }
 
                 if ((item is MemberExpression) && ((MemberExpression)item).Expression == null)
                 {
                     var paramterValue = ExpressionTool.DynamicInvoke(item);
-                    string parameterName = AppendParameter(paramterValue);
+                    string parameterName = AppendTypedParameter(item, paramterValue);
                     this.Context.Result.Append(base.Context.GetEqString(memberName, parameterName));
                 }
                 else if (entityMaintenance != null 
@@ -148,7 +156,7 @@ namespace SqlSugar
                     else
                     {
                         var paramterValue = ExpressionTool.DynamicInvoke(item);
-                        string parameterName = AppendParameter(paramterValue);
+                        string parameterName = AppendTypedParameter(item, paramterValue);
                         this.Context.Result.Append(base.Context.GetEqString(memberName, parameterName));
                     }
                 }
@@ -207,8 +215,8 @@ namespace SqlSugar
                 }
                 else if (item is BinaryExpression&&ExpressionTool.NoParameterOrSqlfunc(item))
                 {
-                    var result = LambdaExpression.Lambda(item).Compile().DynamicInvoke();
-                    parameter.Context.Result.Append(base.Context.GetEqString(memberName, AppendParameter(result)));
+                    var result = LambdaExpression.Lambda(item).Compile(true).DynamicInvoke();
+                    parameter.Context.Result.Append(base.Context.GetEqString(memberName, AppendTypedParameter(item, result)));
                 }
                 else if (item is BinaryExpression)
                 {
@@ -282,6 +290,21 @@ namespace SqlSugar
             {
                 addItem.DbType = System.Data.DbType.Boolean;
             }
+            if (addItem.Value == null)
+            {
+                UtilMethods.SetNullParameterDbType(addItem, dataType);
+            }
+        }
+
+        /// <summary>AppendParameter for a value that may be null: null is sent with the type of the expression, not as text.</summary>
+        private string AppendTypedParameter(Expression item, object value)
+        {
+            var parameterName = AppendParameter(value);
+            if (value == null)
+            {
+                ConvertParameterTypeByType(item, this.Context.Parameters.Last());
+            }
+            return parameterName;
         }
 
         private static bool IsConst(Expression item)

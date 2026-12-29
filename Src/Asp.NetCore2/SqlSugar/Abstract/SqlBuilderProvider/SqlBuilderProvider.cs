@@ -48,7 +48,7 @@ namespace SqlSugar
             {
                 var tableInfo = this.Context
                 .MappingTables?
-                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.OrdinalIgnoreCase));
                 if (tableInfo != null) 
                 {
                     return GetTranslationColumnName(tableInfo.DbTableName);
@@ -62,7 +62,7 @@ namespace SqlSugar
             var context = this.Context;
             var mappingInfo = context
                 .MappingTables
-                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.OrdinalIgnoreCase));
             name = (mappingInfo == null ? name : mappingInfo.DbTableName);
             if (name.IsContainsIn("(", ")", SqlTranslationLeft))
             {
@@ -82,11 +82,7 @@ namespace SqlSugar
             Check.ArgumentNullException(entityName, string.Format(ErrorMessage.ObjNotExist, "Table Name"));
             Check.ArgumentNullException(propertyName, string.Format(ErrorMessage.ObjNotExist, "Column Name"));
             var context = this.Context;
-            var mappingInfo = context
-                 .MappingColumns
-                 .FirstOrDefault(it =>
-                 it.EntityName.Equals(entityName, StringComparison.CurrentCultureIgnoreCase) &&
-                 it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            var mappingInfo = context.MappingColumns.FindColumn(entityName, propertyName);
             return (mappingInfo == null ? SqlTranslationLeft + propertyName + SqlTranslationRight : SqlTranslationLeft + mappingInfo.DbColumnName + SqlTranslationRight);
         }
 

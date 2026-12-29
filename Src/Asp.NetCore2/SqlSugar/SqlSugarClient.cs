@@ -911,7 +911,7 @@ namespace SqlSugar
         }
         public SqlSugarProvider GetConnectionWithAttr<T>() 
         {
-            var attr = typeof(T).GetCustomAttribute<TenantAttribute>();
+            var attr = typeof(T).GetTypeAttribute<TenantAttribute>();
             if (attr == null)
                 return this.GetConnection(this.CurrentConnectionConfig.ConfigId);
             var configId = attr.configId;
@@ -919,7 +919,7 @@ namespace SqlSugar
         }
         public SqlSugarProvider GetConnectionWithAttr(Type type)
         {
-            var attr = type.GetCustomAttribute<TenantAttribute>();
+            var attr = type.GetTypeAttribute<TenantAttribute>();
             if (attr == null)
                 return this.GetConnection(this.CurrentConnectionConfig.ConfigId);
             var configId = attr.configId;
@@ -927,7 +927,7 @@ namespace SqlSugar
         }
         public SqlSugarScopeProvider GetConnectionScopeWithAttr<T>()
         {
-            var attr = typeof(T).GetCustomAttribute<TenantAttribute>();
+            var attr = typeof(T).GetTypeAttribute<TenantAttribute>();
             if (attr == null)
                 return this.GetConnectionScope(this.CurrentConnectionConfig.ConfigId);
             var configId = attr.configId;
@@ -1218,7 +1218,18 @@ namespace SqlSugar
         #region IDispose
         public void Dispose()
         {
-            AllClientEach(it => it.Ado.RollbackTran());
+            AllClientEach(it =>
+            {
+                try
+                {
+                    it.Ado.RollbackTran();
+                }
+                catch (Exception)
+                {
+                    // The connection is gone and the server has already rolled back. Throwing here would hide the
+                    // original error of the using block and skip disposing the other clients.
+                }
+            });
             AllClientEach(it => it.Dispose());
         }
 

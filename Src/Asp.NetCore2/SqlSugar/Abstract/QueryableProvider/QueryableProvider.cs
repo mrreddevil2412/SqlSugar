@@ -1217,7 +1217,7 @@ namespace SqlSugar
         }
         public virtual ISugarQueryable<T> In<FieldType>(Expression<Func<T, object>> expression, params FieldType[] inValues)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var fieldName = lamResult.GetResultString();
@@ -1536,6 +1536,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<TResult> Select<TResult>(Expression<Func<T, TResult>> expression, bool isAutoFill)
         {
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             if (typeof(TResult).IsAnonymousType()) 
             {
                 return Select(expression);
@@ -1594,7 +1595,7 @@ namespace SqlSugar
                 }
                 else
                 {
-                    if (this.QueryBuilder.IsSingle()&&this.EntityInfo?.Type?.GetCustomAttribute<SplitTableAttribute>() != null&& this.QueryBuilder?.SelectValue?.ToString()=="*")
+                    if (this.QueryBuilder.IsSingle()&&this.EntityInfo?.Type?.GetTypeAttribute<SplitTableAttribute>() != null&& this.QueryBuilder?.SelectValue?.ToString()=="*")
                     {
                         var columnAarray = this.Context.EntityMaintenance.GetEntityInfo<T>().Columns;
                         var sql = string.Empty;

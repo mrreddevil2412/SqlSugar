@@ -64,11 +64,8 @@ namespace SqlSugar
             Check.ArgumentNullException(entityName, string.Format(ErrorMessage.ObjNotExist, "Table Name"));
             Check.ArgumentNullException(propertyName, string.Format(ErrorMessage.ObjNotExist, "Column Name"));
             var context = this.Context;
-            var mappingInfo = context
-                 .MappingColumns
-                 .FirstOrDefault(it =>
-                 it.EntityName.Equals(entityName, StringComparison.CurrentCultureIgnoreCase) &&
-                 it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            // doji patch (sqlsugar-mapping-column-index): tra chỉ mục thay vì quét cả MappingColumns mỗi tên cột.
+            var mappingInfo = context.MappingColumns.FindColumn(entityName, propertyName);
             return (mappingInfo == null ? SqlTranslationLeft + propertyName.ToLower(isAutoToLower) + SqlTranslationRight : SqlTranslationLeft + mappingInfo.DbColumnName.ToLower(isAutoToLower) + SqlTranslationRight);
         }
 
@@ -79,7 +76,7 @@ namespace SqlSugar
 
             var mappingInfo = context
                 .MappingTables
-                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (mappingInfo == null && name.Contains(".") && name.Contains("\"")) 
             {
                 return name;

@@ -297,9 +297,17 @@ namespace SqlSugar
         {
             if (this.Transaction != null)
             {
-                this.Transaction.Rollback();
-                this.Transaction = null;
-                if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) this.Close();
+                // A rollback on a broken connection throws, and the transaction can never be used again:
+                // drop it either way so the client can open a new connection.
+                try
+                {
+                    this.Transaction.Rollback();
+                }
+                finally
+                {
+                    this.Transaction = null;
+                    if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) this.Close();
+                }
             }
         }
 
@@ -307,9 +315,15 @@ namespace SqlSugar
         {
             if (this.Transaction != null)
             {
-                await (this.Transaction as DbTransaction).RollbackAsync();
-                this.Transaction = null;
-                if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) await this.CloseAsync();
+                try
+                {
+                    await (this.Transaction as DbTransaction).RollbackAsync();
+                }
+                finally
+                {
+                    this.Transaction = null;
+                    if (this.Context.CurrentConnectionConfig.IsAutoCloseConnection) await this.CloseAsync();
+                }
             }
         }
         public virtual void CommitTran()
@@ -511,7 +525,7 @@ namespace SqlSugar
                 CommandType = CommandType.Text;
                 if (ErrorEvent != null)
                     ExecuteErrorEvent(sql, parameters, ex);
-                throw ex;
+                throw;
             }
             finally
             {
@@ -1731,7 +1745,7 @@ namespace SqlSugar
             var result = connectionString1Array.Except(connectionString2Array);
             return result.Count() == 0;
         }
-        private bool IsFormat(SugarParameter[] parameters)
+        protected bool IsFormat(SugarParameter[] parameters)
         {
             return FormatSql != null && parameters != null && parameters.Length > 0;
         }
@@ -1758,6 +1772,15 @@ namespace SqlSugar
             this.AfterTime = DateTime.Now;
             ErrorEvent(new SqlSugarException(this.Context, ex, sql, parameters));
         }
+        /// <summary>
+        /// True when the SQL uses the collection parameter as one array value, so it must be sent as a parameter
+        /// and not expanded to a comma separated list.
+        /// </summary>
+        protected virtual bool IsArrayOperand(string sql, SugarParameter parameter)
+        {
+            return false;
+        }
+
         protected void InitParameters(ref string sql, SugarParameter[] parameters)
         {
             this.SqlExecuteCount = 0;
@@ -1770,7 +1793,8 @@ namespace SqlSugar
                     if (item.Value != null)
                     {
                         var type = item.Value.GetType();
-                        if ((type != UtilConstants.ByteArrayType && type.IsArray&&item.IsArray==false) || type.FullName.IsCollectionsList()||type.IsIterator())
+                        if (((type != UtilConstants.ByteArrayType && type.IsArray&&item.IsArray==false) || type.FullName.IsCollectionsList()||type.IsIterator())
+                            && !IsArrayOperand(sql, item))
                         {
                             var newValues = new List<string>();
                             foreach (var inValute in item.Value as IEnumerable)
@@ -1828,7 +1852,11 @@ namespace SqlSugar
             {
                 result = this.Context.Utilities.DataReaderToExpandoObjectListNoUsing(dataReader).Select(it => ((TResult)(object)it)).ToList();
             }
-            else if (entityType.IsAnonymousType()||StaticConfig.EnableAot)
+            else if (ValueTupleReader.IsValueTuple(entityType))
+            {
+                result = ValueTupleReader.ReadList<TResult>(dataReader);
+            }
+            else if (entityType.IsAnonymousType()||StaticConfig.EnableAot||UtilMethods.IsConstructorOnly(entityType))
             {
                 if (StaticConfig.EnableAot&& entityType==UtilConstants.StringType)
                 {
@@ -1857,7 +1885,11 @@ namespace SqlSugar
                 var list = await this.Context.Utilities.DataReaderToExpandoObjectListAsyncNoUsing(dataReader);
                 result = list.Select(it => ((TResult)(object)it)).ToList();
             }
-            else if (entityType.IsAnonymousType() || StaticConfig.EnableAot)
+            else if (ValueTupleReader.IsValueTuple(entityType))
+            {
+                result = await ValueTupleReader.ReadListAsync<TResult>(dataReader);
+            }
+            else if (entityType.IsAnonymousType() || StaticConfig.EnableAot || UtilMethods.IsConstructorOnly(entityType))
             {
                 if (StaticConfig.EnableAot && entityType == UtilConstants.StringType)
                 {

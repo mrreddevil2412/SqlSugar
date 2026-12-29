@@ -454,7 +454,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Main");
+            expression = QueryBuilder.UseJoinAliases(expression, "Main");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var result = Min<TResult>(lamResult.GetResultString());
@@ -467,7 +467,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Main");
+            expression = QueryBuilder.UseJoinAliases(expression, "Main");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var result = await MinAsync<TResult>(lamResult.GetResultString());
@@ -480,7 +480,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Avg");
+            expression = QueryBuilder.UseJoinAliases(expression, "Avg");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             return Avg<TResult>(lamResult.GetResultString());
@@ -491,7 +491,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Avg");
+            expression = QueryBuilder.UseJoinAliases(expression, "Avg");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             return await AvgAsync<TResult>(lamResult.GetResultString());
@@ -502,7 +502,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Max");
+            expression = QueryBuilder.UseJoinAliases(expression, "Max");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = Max<TResult>(lamResult.GetResultString());
@@ -515,7 +515,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Max");
+            expression = QueryBuilder.UseJoinAliases(expression, "Max");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = await MaxAsync<TResult>(lamResult.GetResultString());
@@ -528,7 +528,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Sum");
+            expression = QueryBuilder.UseJoinAliases(expression, "Sum");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = Sum<TResult>(lamResult.GetResultString());
@@ -541,7 +541,7 @@ namespace SqlSugar
             {
                 this.QueryBuilder.IsSqlQuery = false;
             }
-            QueryBuilder.CheckExpression(expression, "Sum");
+            expression = QueryBuilder.UseJoinAliases(expression, "Sum");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.FieldSingle : ResolveExpressType.FieldMultiple);
             var reslut = await SumAsync<TResult>(lamResult.GetResultString());
@@ -1409,7 +1409,7 @@ namespace SqlSugar
         internal string GetTableName(EntityInfo entity, string tableName)
         {
             var oldTableName = tableName;
-            var attr = entity?.Type?.GetCustomAttribute<TenantAttribute>();
+            var attr = entity?.Type?.GetTypeAttribute<TenantAttribute>();
             var configId = ((object)this.Context.CurrentConnectionConfig.ConfigId).ObjToString();
             if (attr != null && configId != attr.configId.ObjToString())
             {
@@ -1562,7 +1562,7 @@ namespace SqlSugar
 
         public virtual JoinQueryInfo GetJoinInfo(Expression joinExpression, JoinType joinType)
         {
-            QueryBuilder.CheckExpressionNew(joinExpression, "Join");
+            joinExpression = QueryBuilder.UseJoinAliasesForJoin(joinExpression);
             QueryBuilder.JoinExpression = joinExpression;
             var express = LambdaExpression.Lambda(joinExpression).Body;
             var lastPareamter = (express as LambdaExpression).Parameters.Last();
@@ -1637,12 +1637,12 @@ namespace SqlSugar
                     this.QueryBuilder.SelectValue =this.SqlBuilder.GetTranslationColumnName(this.QueryBuilder.TableShortName) + ".*";
                 }
             }
-            Check.Exception(result.JoinIndex > 10, ErrorMessage.GetThrowMessage("只支持12个表", "Only 12 tables are supported"));
+            Check.Exception(result.JoinIndex > 10, ErrorMessage.GetThrowMessage("Only 12 tables are supported", "只支持12个表"));
             return result;
         }
         protected ISugarQueryable<TResult> _Select<TResult>(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "Select");
+            expression = QueryBuilder.UseJoinAliases(expression, "Select");
             this.Context.InitMappingInfo(typeof(TResult));
             var result = InstanceFactory.GetQueryable<TResult>(this.Context.CurrentConnectionConfig);
             result.Context = this.Context;
@@ -1663,14 +1663,14 @@ namespace SqlSugar
         }
         protected void _Where(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "Where");
+            expression = QueryBuilder.UseJoinAliases(expression, "Where");
             var isSingle = QueryBuilder.IsSingle();
             var result = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.WhereSingle : ResolveExpressType.WhereMultiple);
             QueryBuilder.WhereInfos.Add(SqlBuilder.AppendWhereOrAnd(QueryBuilder.WhereInfos.IsNullOrEmpty(), result.GetResultString()));
         }
         protected ISugarQueryable<T> _OrderBy(Expression expression, OrderByType type = OrderByType.Asc)
         {
-            QueryBuilder.CheckExpression(expression, "OrderBy");
+            expression = QueryBuilder.UseJoinAliases(expression, "OrderBy");
             var isSingle = QueryBuilder.IsSingle();
             var member=  ExpressionTool.RemoveConvert(ExpressionTool.GetLambdaExpressionBody(expression)) is MemberExpression;
             if (member==false&&expression.ToString().IsContainsIn("Desc(", "Asc("))
@@ -1762,7 +1762,7 @@ namespace SqlSugar
         {
             var oldParameterNames = this.QueryBuilder.Parameters?.Select(it => it.ParameterName)
                 ?.ToList();
-            QueryBuilder.CheckExpression(expression, "GroupBy");
+            expression = QueryBuilder.UseJoinAliases(expression, "GroupBy");
             LambdaExpression lambda = expression as LambdaExpression;
             expression = lambda.Body;
             var isSingle = QueryBuilder.IsSingle();
@@ -1864,7 +1864,7 @@ namespace SqlSugar
         }
         public ISugarQueryable<T> _PartitionBy(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "PartitionBy");
+            expression = QueryBuilder.UseJoinAliases(expression, "PartitionBy");
             LambdaExpression lambda = expression as LambdaExpression;
             expression = lambda.Body;
             var isSingle = QueryBuilder.IsSingle();
@@ -1885,7 +1885,7 @@ namespace SqlSugar
         }
         protected ISugarQueryable<T> _Having(Expression expression)
         {
-            QueryBuilder.CheckExpression(expression, "Having");
+            expression = QueryBuilder.UseJoinAliases(expression, "Having");
             var isSingle = QueryBuilder.IsSingle();
             var lamResult = QueryBuilder.GetExpressionValue(expression, isSingle ? ResolveExpressType.WhereSingle : ResolveExpressType.WhereMultiple);
             Having(lamResult.GetResultString());
@@ -2020,7 +2020,7 @@ namespace SqlSugar
             {
                 result = this.Context.Utilities.DataReaderToSelectArrayList<TResult>(dataReader);
             }
-            else if (QueryBuilder.IsParameterizedConstructor || entityType.IsAnonymousType() || isComplexModel|| StaticConfig.EnableAot)
+            else if (QueryBuilder.IsParameterizedConstructor || entityType.IsAnonymousType() || isComplexModel|| StaticConfig.EnableAot || UtilMethods.IsConstructorOnly(entityType))
             {
                 if (entityType.IsClass() == false && StaticConfig.EnableAot)
                 {
@@ -2066,7 +2066,7 @@ namespace SqlSugar
             {
                 result =await this.Context.Utilities.DataReaderToSelectArrayListAsync<TResult>(dataReader);
             }
-            else if (entityType.IsAnonymousType() || isComplexModel||StaticConfig.EnableAot)
+            else if ((QueryBuilder.IsParameterizedConstructor && entityType.IsValueType) || entityType.IsAnonymousType() || isComplexModel || StaticConfig.EnableAot || UtilMethods.IsConstructorOnly(entityType))
             {
                 if (entityType.IsClass() == false && StaticConfig.EnableAot)
                 {
@@ -2106,7 +2106,7 @@ namespace SqlSugar
         }
         protected void _InQueryable(Expression expression, KeyValuePair<string, List<SugarParameter>> sqlObj)
         {
-            QueryBuilder.CheckExpression(expression, "In");
+            expression = QueryBuilder.UseJoinAliases(expression, "In");
             string sql = sqlObj.Key;
             if (sqlObj.Value.HasValue())
             {
@@ -2142,6 +2142,20 @@ namespace SqlSugar
                 return this.EntityInfo.Columns.Where(it => it.IsIdentity).Select(it => it.DbColumnName).ToList();
             }
         }
+        private static List<string> CopyStrings(List<string> source)
+        {
+            return source == null ? null : new List<string>(source);
+        }
+        private static Dictionary<string, string> CopyStrings(Dictionary<string, string> source)
+        {
+            // Default comparer, as the JSON round-trip produced.
+            return source == null ? null : new Dictionary<string, string>(source);
+        }
+        private TCollection CopyByJsonUnlessEmpty<TCollection>(TCollection source) where TCollection : class, System.Collections.ICollection, new()
+        {
+            if (source == null) return null;
+            return source.Count == 0 ? new TCollection() : this.Context.Utilities.TranslateCopy(source);
+        }
         protected void CopyQueryBuilder(QueryBuilder asyncQueryableBuilder)
         {
             var pars = new List<SugarParameter>();
@@ -2150,6 +2164,7 @@ namespace SqlSugar
                 pars = this.QueryBuilder.Parameters.Select(it => new SugarParameter(it.ParameterName, it.Value)
                 {
                     DbType = it.DbType,
+                    CustomDbType = it.CustomDbType,
                     Value = it.Value,
                     ParameterName = it.ParameterName,
                     Direction = it.Direction,
@@ -2176,8 +2191,10 @@ namespace SqlSugar
             asyncQueryableBuilder.Take = this.QueryBuilder.Take;
             asyncQueryableBuilder.Skip = this.QueryBuilder.Skip;
             asyncQueryableBuilder.SelectValue = this.QueryBuilder.SelectValue;
-            asyncQueryableBuilder.WhereInfos = this.Context.Utilities.TranslateCopy(this.QueryBuilder.WhereInfos);
-            asyncQueryableBuilder.EasyJoinInfos = this.Context.Utilities.TranslateCopy(this.QueryBuilder.EasyJoinInfos);
+            // doji: string collections are copied directly; a JSON round-trip (TranslateCopy)
+            // gives the same new list/dictionary at several KB of garbage per clone.
+            asyncQueryableBuilder.WhereInfos = CopyStrings(this.QueryBuilder.WhereInfos);
+            asyncQueryableBuilder.EasyJoinInfos = CopyStrings(this.QueryBuilder.EasyJoinInfos);
             asyncQueryableBuilder.JoinQueryInfos = QueryBuilder.JoinQueryInfos.Select(it => CopyJoinInfo(it)).ToList();
             asyncQueryableBuilder.WhereIndex = this.QueryBuilder.WhereIndex;
             asyncQueryableBuilder.EntityType = this.QueryBuilder.EntityType;
@@ -2195,8 +2212,8 @@ namespace SqlSugar
             asyncQueryableBuilder.HavingInfos = this.QueryBuilder.HavingInfos;
             asyncQueryableBuilder.AsType = this.QueryBuilder.AsType;
             asyncQueryableBuilder.LambdaExpressions.ParameterIndex = this.QueryBuilder.LambdaExpressions.ParameterIndex;
-            asyncQueryableBuilder.IgnoreColumns = this.Context.Utilities.TranslateCopy(this.QueryBuilder.IgnoreColumns);
-            asyncQueryableBuilder.AsTables = this.Context.Utilities.TranslateCopy(this.QueryBuilder.AsTables);
+            asyncQueryableBuilder.IgnoreColumns = CopyStrings(this.QueryBuilder.IgnoreColumns);
+            asyncQueryableBuilder.AsTables = CopyStrings(this.QueryBuilder.AsTables);
             asyncQueryableBuilder.DisableTop = this.QueryBuilder.DisableTop;
             asyncQueryableBuilder.Offset = this.QueryBuilder.Offset;
             asyncQueryableBuilder.IsSqlQuery = this.QueryBuilder.IsSqlQuery;
@@ -2204,9 +2221,11 @@ namespace SqlSugar
             asyncQueryableBuilder.OldSql = this.QueryBuilder.OldSql;
             asyncQueryableBuilder.IsCrossQueryWithAttr = this.QueryBuilder.IsCrossQueryWithAttr;
             asyncQueryableBuilder.CrossQueryItems = this.QueryBuilder.CrossQueryItems;
-            asyncQueryableBuilder.SubToListParameters = this.Context.Utilities.TranslateCopy(this.QueryBuilder.SubToListParameters);
-            asyncQueryableBuilder.AppendColumns = this.Context.Utilities.TranslateCopy(this.QueryBuilder.AppendColumns);
-            asyncQueryableBuilder.AppendValues = this.Context.Utilities.TranslateCopy(this.QueryBuilder.AppendValues);
+            // doji: these hold object values, so a non-empty one keeps the JSON copy (same value
+            // types as before); an empty one is just a new empty collection.
+            asyncQueryableBuilder.SubToListParameters = CopyByJsonUnlessEmpty(this.QueryBuilder.SubToListParameters);
+            asyncQueryableBuilder.AppendColumns = CopyByJsonUnlessEmpty(this.QueryBuilder.AppendColumns);
+            asyncQueryableBuilder.AppendValues = CopyByJsonUnlessEmpty(this.QueryBuilder.AppendValues);
             asyncQueryableBuilder.RemoveFilters = this.QueryBuilder.RemoveFilters?.ToArray();
             asyncQueryableBuilder.Hints = this.QueryBuilder.Hints;
             asyncQueryableBuilder.MasterDbTableName = this.QueryBuilder.MasterDbTableName;

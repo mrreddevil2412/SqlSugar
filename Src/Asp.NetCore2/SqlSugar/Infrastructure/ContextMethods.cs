@@ -22,73 +22,17 @@ namespace SqlSugar
         #region DataReader
         public List<T> DataReaderToValueTupleType<T>(IDataReader reader)
         {
-            var result = new List<T>();
-
-            // Get the property names and types dynamically
-            var propertyNames = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetName).ToList();
-            var propertyTypes = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetFieldType).ToList();
-
             using (reader)
             {
-                while (reader.Read())
-                {
-                    // Create a new instance of the tuple type using the property types
-                    var tupleType = typeof(T);
-                    var tupleInstance = Activator.CreateInstance(tupleType);
-
-                    // Set the property values dynamically
-                    for (int i = 0; i < reader.FieldCount; i++)
-                    {
-                        var propertyName = propertyNames[i];
-                        var propertyValue = reader.GetValue(i);
-                        var propertyType = propertyTypes[i];
-
-                        var propertyInfo = tupleType.GetFields()[i];
-                        propertyInfo.SetValue(tupleInstance, UtilMethods.ChangeType2(propertyValue, propertyInfo.FieldType));
-                    }
-
-                    // Add the tuple instance to the result list
-                    result.Add((T)tupleInstance);
-                }
+                return ValueTupleReader.ReadList<T>(reader);
             }
-            return result;
         }
         public async Task<List<T>> DataReaderToValueTupleTypeAsync<T>(IDataReader reader)
         {
-            var result = new List<T>();
-
-            // Get the property names and types dynamically
-            var propertyNames = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetName).ToList();
-            var propertyTypes = Enumerable.Range(0, reader.FieldCount)
-                                           .Select(reader.GetFieldType).ToList();
-
             using (reader)
             {
-                while ( await ((DbDataReader)reader).ReadAsync())
-                {
-                    // Create a new instance of the tuple type using the property types
-                    var tupleType = typeof(T);
-                    var tupleInstance = Activator.CreateInstance(tupleType);
-
-                    // Set the property values dynamically
-                    for (int i = 0; i < reader.FieldCount; i++)
-                    {
-                        var propertyName = propertyNames[i];
-                        var propertyValue = reader.GetValue(i);
-                        var propertyType = propertyTypes[i];
-
-                        var propertyInfo = tupleType.GetFields()[i];
-                        propertyInfo.SetValue(tupleInstance, Convert.ChangeType(propertyValue, propertyType));
-                    }
-
-                    // Add the tuple instance to the result list
-                    result.Add((T)tupleInstance);
-                }
+                return await ValueTupleReader.ReadListAsync<T>(reader);
             }
-            return result;
         }
 
 
@@ -290,11 +234,10 @@ namespace SqlSugar
                 var reval = new List<T>();
                 if (reader != null && !reader.IsClosed)
                 {
+                    var rowReader = CreateRowReader<T>(reader, tType);
                     while (reader.Read())
                     {
-                        Dictionary<string, object> result = DataReaderToList(reader, tType, classProperties, reval);
-                        var stringValue = SerializeObject(result);
-                        reval.Add((T)DeserializeObject<T>(stringValue));
+                        reval.Add(ReadRow(reader, tType, classProperties, reval, ref rowReader));
                         SetAppendColumns(reader);
                     }
                 }
@@ -360,11 +303,10 @@ namespace SqlSugar
             var reval = new List<T>();
             if (reader != null && !reader.IsClosed)
             {
+                var rowReader = CreateRowReader<T>(reader, tType);
                 while (reader.Read())
                 {
-                    Dictionary<string, object> result = DataReaderToList(reader, tType, classProperties, reval);
-                    var stringValue = SerializeObject(result);
-                    reval.Add((T)DeserializeObject<T>(stringValue));
+                    reval.Add(ReadRow(reader, tType, classProperties, reval, ref rowReader));
                     SetAppendColumns(reader);
                 }
             }
@@ -385,11 +327,10 @@ namespace SqlSugar
                 var reval = new List<T>();
                 if (reader != null && !reader.IsClosed)
                 {
+                    var rowReader = CreateRowReader<T>(reader, tType);
                     while (await ((DbDataReader)reader).ReadAsync())
                     {
-                        Dictionary<string, object> result = DataReaderToList(reader, tType, classProperties, reval);
-                        var stringValue = SerializeObject(result);
-                        reval.Add((T)DeserializeObject<T>(stringValue));
+                        reval.Add(ReadRow(reader, tType, classProperties, reval, ref rowReader));
                         SetAppendColumns(reader);
                     }
                 }
@@ -452,14 +393,46 @@ namespace SqlSugar
             var reval = new List<T>();
             if (reader != null && !reader.IsClosed)
             {
+                var rowReader = CreateRowReader<T>(reader, tType);
                 while (await ((DbDataReader)reader).ReadAsync())
                 {
-                    Dictionary<string, object> result = DataReaderToList(reader, tType, classProperties, reval);
-                    var stringValue = SerializeObject(result);
-                    reval.Add((T)DeserializeObject<T>(stringValue)); 
+                    reval.Add(ReadRow(reader, tType, classProperties, reval, ref rowReader));
                 }
             }
             return reval;
+        }
+
+        /// <summary>
+        /// The direct reader for this result, or null when the rows go through JSON.
+        /// </summary>
+        private Func<DbDataReader, T> CreateRowReader<T>(IDataReader reader, Type tType)
+        {
+            var isJsonRequired = StaticConfig.EnableAot
+                || this.QueryBuilder?.QueryableFormats?.Any() == true
+                || Context.CurrentConnectionConfig.ConfigureExternalServices.SerializeService.GetType() != typeof(SerializeService);
+            return isJsonRequired
+                ? null
+                : ConstructorRowReader<T>.Create(reader, name => this.Context.EntityMaintenance.GetPropertyName(name, tType));
+        }
+
+        /// <summary>
+        /// Reads the current row. When the direct reader fails (a value .NET cannot hold, an overflow) this row and the rest
+        /// go through JSON, so the caller sees the same value or exception as before.
+        /// </summary>
+        private T ReadRow<T>(IDataReader reader, Type tType, List<PropertyInfo> classProperties, List<T> reval, ref Func<DbDataReader, T> rowReader)
+        {
+            if (rowReader != null)
+            {
+                try
+                {
+                    return rowReader((DbDataReader)reader);
+                }
+                catch (Exception)
+                {
+                    rowReader = null;
+                }
+            }
+            return DeserializeObject<T>(SerializeObject(DataReaderToList(reader, tType, classProperties, reval)));
         }
 
         private Dictionary<string, object> DataReaderToList<T>(IDataReader reader, Type tType, List<PropertyInfo> classProperties, List<T> reval)
@@ -604,11 +577,11 @@ namespace SqlSugar
                         }
                         else if (type.FullName == "System.DateOnly") 
                         {
-                            addValue = Convert.ToDateTime(addValue).ToString("yyyy-MM-dd");
+                            addValue = UtilMethods.GetDateText(addValue);
                         }
                         else if (type.FullName == "System.TimeOnly" || type.FullName == "System.TimeSpan")
                         {
-                            addValue = Convert.ToDateTime(addValue).ToString("HH:mm:ss");
+                            addValue = UtilMethods.GetTimeText(addValue);
                         } 
                         result.Add(name, addValue);
                     }
@@ -827,11 +800,11 @@ namespace SqlSugar
                         }
                         else if (addItem!=null&&underType?.FullName == "System.DateOnly") 
                         {
-                            addItem = Convert.ToDateTime(addItem).ToString("yyyy-MM-dd");
+                            addItem = UtilMethods.GetDateText(addItem);
                         }
                         else if (addItem != null && (underType?.FullName is "System.TimeSpan" || underType?.FullName == "System.TimeOnly"))
                         {
-                            addItem = Convert.ToDateTime(addItem).ToString("HH:mm:ss");
+                            addItem = UtilMethods.GetTimeText(addItem);
                         }
                         else if (UtilMethods.GetUnderType(prop.PropertyType).IsEnum() && addItem is decimal)
                         {
