@@ -270,6 +270,25 @@ namespace SqlSugar
             return newParameters.ToList();
         }
         /// <summary>
+        /// Without a type a null is sent as text, which PostgreSQL rejects for date, time and uuid columns (42804).
+        /// </summary>
+        internal static void SetNullParameterDbType(SugarParameter parameter, Type type)
+        {
+            switch (type.FullName)
+            {
+                case "System.DateOnly":
+                    parameter.DbType = System.Data.DbType.Date;
+                    break;
+                case "System.TimeOnly":
+                case "System.TimeSpan":
+                    parameter.DbType = System.Data.DbType.Time;
+                    break;
+                case "System.Guid":
+                    parameter.DbType = System.Data.DbType.Guid;
+                    break;
+            }
+        }
+        /// <summary>
         /// A class that can only be created with constructor arguments, such as a positional record.
         /// </summary>
         internal static bool IsConstructorOnly(Type type)
