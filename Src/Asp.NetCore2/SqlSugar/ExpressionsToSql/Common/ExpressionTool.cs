@@ -714,7 +714,7 @@ namespace SqlSugar
                 }
                 else if (expression is MethodCallExpression) 
                 {
-                    return LambdaExpression.Lambda(expression).Compile().DynamicInvoke();
+                    return LambdaExpression.Lambda(expression).Compile(true).DynamicInvoke();
                 }
                 else
                 {
@@ -723,7 +723,7 @@ namespace SqlSugar
             }
             catch  
             {
-                return LambdaExpression.Lambda(expression).Compile().DynamicInvoke();
+                return LambdaExpression.Lambda(expression).Compile(true).DynamicInvoke();
             }
         }
 
@@ -814,10 +814,10 @@ namespace SqlSugar
         {
             try
             {
-                object value = Expression.Lambda(expression).Compile().DynamicInvoke();
+                object value = Expression.Lambda(expression).Compile(true).DynamicInvoke();
                 if (value != null && value.GetType().IsClass() && value.GetType() != UtilConstants.StringType && memberExpression != null)
                 {
-                    value = Expression.Lambda(memberExpression).Compile().DynamicInvoke();
+                    value = Expression.Lambda(memberExpression).Compile(true).DynamicInvoke();
                 }
 
                 return value;

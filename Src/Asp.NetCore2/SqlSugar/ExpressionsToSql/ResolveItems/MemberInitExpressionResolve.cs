@@ -207,7 +207,7 @@ namespace SqlSugar
                 }
                 else if (item is BinaryExpression&&ExpressionTool.NoParameterOrSqlfunc(item))
                 {
-                    var result = LambdaExpression.Lambda(item).Compile().DynamicInvoke();
+                    var result = LambdaExpression.Lambda(item).Compile(true).DynamicInvoke();
                     parameter.Context.Result.Append(base.Context.GetEqString(memberName, AppendParameter(result)));
                 }
                 else if (item is BinaryExpression)

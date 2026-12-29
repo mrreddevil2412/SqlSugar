@@ -1459,7 +1459,7 @@ namespace SqlSugar
                             var parameter = callItem.GetType().GetProperties().FirstOrDefault(it => it.Name == "Value");
                             if (parameter == null)
                             {
-                                var value = LambdaExpression.Lambda(callItem).Compile().DynamicInvoke();
+                                var value = LambdaExpression.Lambda(callItem).Compile(true).DynamicInvoke();
                                 methodParameters.Add(value);
                             }
                             else
