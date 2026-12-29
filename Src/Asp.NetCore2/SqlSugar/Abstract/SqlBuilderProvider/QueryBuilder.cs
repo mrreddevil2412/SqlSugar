@@ -386,19 +386,31 @@ namespace SqlSugar
         {
             if (!IsDisabledGobalFilter && this.Context.QueryFilter.GetFilterList.HasValue())
             {
-                var gobalFilterList = this.Context.QueryFilter.GetFilterList.Where(it => it.FilterName.IsNullOrEmpty()).ToList();
-                if (this.RemoveFilters != null && this.RemoveFilters.Length > 0) 
+                // A host registers one filter per entity (hundreds): copy only the few that concern this query.
+                var tableFilters = new List<SqlFilterItem>();
+                var sqlFilters = new List<SqlFilterItem>();
+                foreach (var item in this.Context.QueryFilter.GetFilterList)
                 {
-                    gobalFilterList = gobalFilterList.Where(it => !this.RemoveFilters.Contains(it.type)).ToList();
-                }
-                foreach (var item in gobalFilterList)
-                {
-                    if (item.GetType().Name.StartsWith("TableFilterItem"))
+                    if (!item.FilterName.IsNullOrEmpty())
+                        continue;
+                    if (this.RemoveFilters != null && this.RemoveFilters.Length > 0 && this.RemoveFilters.Contains(item.type))
+                        continue;
+                    var kind = item.GetType().Name;
+                    if (kind.StartsWith("TableFilterItem", StringComparison.Ordinal))
                     {
-                        AppendTableFilter(item);
+                        if (!IsUnrelatedTableFilter(item.type))
+                            tableFilters.Add(item);
+                    }
+                    else if (kind == "SqlFilterItem")
+                    {
+                        sqlFilters.Add(item);
                     }
                 }
-                foreach (var item in gobalFilterList.Where(it=>it.GetType().Name=="SqlFilterItem").Where(it => it.IsJoinQuery == !IsSingle()))
+                foreach (var item in tableFilters)
+                {
+                    AppendTableFilter(item);
+                }
+                foreach (var item in sqlFilters.Where(it => it.IsJoinQuery == !IsSingle()))
                 {
                     var filterResult = item.FilterValue(this.Context);
                     WhereInfos.Add(this.Builder.AppendWhereOrAnd(this.WhereInfos.IsNullOrEmpty(), filterResult.Sql + UtilConstants.Space));
@@ -411,17 +423,33 @@ namespace SqlSugar
             }
         }
 
+        /// <summary>
+        /// True when AppendTableFilter would return without adding anything: the filter's entity is not in this query. The tests are
+        /// the ones AppendTableFilter makes itself (isSingle branch, last else branch), so a filter it would apply is never skipped.
+        /// No lambda here: AppendTableFilter captures variables, so calling it allocates a closure for every registered filter.
+        /// </summary>
+        private bool IsUnrelatedTableFilter(Type childType)
+        {
+            if (childType == this.EntityType)
+                return false;
+            if (IsSingle())
+                return !(childType.IsInterface && Array.IndexOf(this.EntityType.GetInterfaces(), childType) >= 0);
+            if (childType.IsInterface || this.EasyJoinInfos.Count > 0)
+                return false;
+            var entityInfo = this.Context.EntityMaintenance.GetEntityInfoWithAttr(childType);
+            foreach (var join in this.JoinQueryInfos)
+            {
+                if (join.EntityType == childType
+                    || join.TableName.Equals(entityInfo.DbTableName, StringComparison.CurrentCultureIgnoreCase)
+                    || join.TableName.Equals(entityInfo.EntityName, StringComparison.CurrentCultureIgnoreCase))
+                    return false;
+            }
+            return true;
+        }
+
         private void AppendTableFilter(SqlFilterItem item)
         {
             Type ChildType = item.type;
-            // doji patch (sqlsugar-table-filter-early-exit): query MỘT bảng chỉ dùng filter của đúng entity đó (hoặc interface
-            // nó cài đặt). Bản gốc vẫn chạy GetEntityInfoWithAttr (đọc [Tenant] bằng reflection, không cache), PropertyInfo.GetValue
-            // và GetInterfaces cho MỌI filter đã đăng ký rồi mới return ở nhánh isSingle bên dưới — mỗi query × vài trăm filter tenant.
-            // Điều kiện thoát trùng khít điều kiện return của nhánh đó; các bước bị bỏ qua không có tác dụng phụ (chỉ đọc/cache).
-            if (IsSingle() && ChildType != this.EntityType && !(ChildType.IsInterface && this.EntityType.GetInterfaces().Any(it => it == ChildType)))
-            {
-                return;
-            }
             BindingFlags flag = BindingFlags.Instance | BindingFlags.NonPublic |BindingFlags.Public;
             Type type = item.GetType();
             PropertyInfo field = type.GetProperty("exp", flag);
