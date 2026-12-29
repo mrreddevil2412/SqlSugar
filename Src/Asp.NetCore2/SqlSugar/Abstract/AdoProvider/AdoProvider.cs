@@ -1772,6 +1772,15 @@ namespace SqlSugar
             this.AfterTime = DateTime.Now;
             ErrorEvent(new SqlSugarException(this.Context, ex, sql, parameters));
         }
+        /// <summary>
+        /// True when the SQL uses the collection parameter as one array value, so it must be sent as a parameter
+        /// and not expanded to a comma separated list.
+        /// </summary>
+        protected virtual bool IsArrayOperand(string sql, SugarParameter parameter)
+        {
+            return false;
+        }
+
         protected void InitParameters(ref string sql, SugarParameter[] parameters)
         {
             this.SqlExecuteCount = 0;
@@ -1784,7 +1793,8 @@ namespace SqlSugar
                     if (item.Value != null)
                     {
                         var type = item.Value.GetType();
-                        if ((type != UtilConstants.ByteArrayType && type.IsArray&&item.IsArray==false) || type.FullName.IsCollectionsList()||type.IsIterator())
+                        if (((type != UtilConstants.ByteArrayType && type.IsArray&&item.IsArray==false) || type.FullName.IsCollectionsList()||type.IsIterator())
+                            && !IsArrayOperand(sql, item))
                         {
                             var newValues = new List<string>();
                             foreach (var inValute in item.Value as IEnumerable)

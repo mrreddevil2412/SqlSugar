@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Npgsql;
 using NpgsqlTypes;
-
+using System.Text.RegularExpressions;
 namespace SqlSugar
 {
     public partial class PostgreSQLProvider : AdoProvider
@@ -196,6 +196,12 @@ namespace SqlSugar
                     parameter.DbType = System.Data.DbType.DateTime;
                     parameter.Value = DBNull.Value;
                 }
+                if (parameter.IsArray == false && IsArrayValue(parameter.Value))
+                {
+                    // ANY(@ids): Npgsql takes the array type from the elements (long -> bigint[], DateTime keeps its time).
+                    result[index++] = new NpgsqlParameter(parameter.ParameterName, parameter.Value);
+                    continue;
+                }
                 var sqlParameter = new NpgsqlParameter();
                 sqlParameter.ParameterName = parameter.ParameterName;
                 sqlParameter.Size = parameter.Size;
@@ -263,6 +269,27 @@ namespace SqlSugar
         //        parameter.DbType = System.Data.DbType.UInt64;
         //    }
         //}
+
+        /// <summary>ANY(@ids), ALL(@ids), SOME(@ids), unnest(@ids), with or without a cast: every use of the parameter is an array operand.</summary>
+        protected override bool IsArrayOperand(string sql, SugarParameter parameter)
+        {
+            if (!IsArrayValue(parameter.Value) || string.IsNullOrEmpty(sql) || string.IsNullOrEmpty(parameter.ParameterName))
+                return false;
+            var name = "[@:]" + Regex.Escape(parameter.ParameterName.TrimStart('@', ':')) + @"(?!\w)";
+            var asArray = Regex.Matches(sql, @"\b(?:ANY|ALL|SOME|UNNEST)\s*\(\s*" + name, RegexOptions.IgnoreCase).Count;
+            return asArray > 0 && asArray == Regex.Matches(sql, name, RegexOptions.IgnoreCase).Count;
+        }
+
+        private static bool IsArrayValue(object value)
+        {
+            var type = value?.GetType();
+            if (type == null || type == UtilConstants.ByteArrayType)
+                return false;
+            var element = type.IsArray ? type.GetElementType()
+                : type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>) ? type.GetGenericArguments()[0]
+                : null;
+            return element != null && !(Nullable.GetUnderlyingType(element) ?? element).IsEnum;
+        }
 
         private static void Array(SugarParameter parameter, NpgsqlParameter sqlParameter)
         {
