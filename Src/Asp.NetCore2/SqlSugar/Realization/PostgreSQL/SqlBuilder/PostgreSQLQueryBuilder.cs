@@ -71,7 +71,7 @@ namespace SqlSugar
             if (isPaged && this.OrderByValue == "ORDER BY ") this.OrderByValue += selectValue.Split(',')[0];
             if (Skip != null && Take == null)
             {
-                result = string.Format(PageTempalte, selectValue, tableName, whereValue, groupByValue, null, Skip.ObjToInt(), long.MaxValue);
+                result = string.Format(PageTempalte, selectValue, tableName, whereValue, groupByValue, GetOrderByString, Skip.ObjToInt(), long.MaxValue);
             }
             else if (Skip == null && Take != null)
             {
