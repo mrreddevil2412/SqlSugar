@@ -70,7 +70,7 @@ namespace SqlSugar
             string asName;
             var propertyName = property.Name;
             var dbColumnName = propertyName;
-            var mappingInfo = this.Context.MappingColumns.FirstOrDefault(it => it.EntityName == item.Type.Name && it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            var mappingInfo = this.Context.MappingColumns.FindColumnInEntity(item.Type.Name, propertyName);
             if (mappingInfo.HasValue())
             {
                 dbColumnName = mappingInfo.DbColumnName;
@@ -92,7 +92,7 @@ namespace SqlSugar
             string asName;
             var propertyName = property.Name;
             var dbColumnName = propertyName;
-            var mappingInfo = this.Context.MappingColumns.FirstOrDefault(it => it.EntityName == item.Type.Name && it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            var mappingInfo = this.Context.MappingColumns.FindColumnInEntity(item.Type.Name, propertyName);
             if (mappingInfo.HasValue())
             {
                 dbColumnName = mappingInfo.DbColumnName;

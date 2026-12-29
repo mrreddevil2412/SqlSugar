@@ -82,11 +82,7 @@ namespace SqlSugar
             Check.ArgumentNullException(entityName, string.Format(ErrorMessage.ObjNotExist, "Table Name"));
             Check.ArgumentNullException(propertyName, string.Format(ErrorMessage.ObjNotExist, "Column Name"));
             var context = this.Context;
-            var mappingInfo = context
-                 .MappingColumns
-                 .FirstOrDefault(it =>
-                 it.EntityName.Equals(entityName, StringComparison.CurrentCultureIgnoreCase) &&
-                 it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            var mappingInfo = context.MappingColumns.FindColumn(entityName, propertyName);
             return (mappingInfo == null ? SqlTranslationLeft + propertyName + SqlTranslationRight : SqlTranslationLeft + mappingInfo.DbColumnName + SqlTranslationRight);
         }
 

@@ -72,6 +72,83 @@ namespace SqlSugar
             return GetIndex().TryGetValue(entityName, out columns) && columns.TryGetValue(propertyName, out result) ? result : null;
         }
 
+        /// <summary>Same result as FirstOrDefault(EntityName == entityName, PropertyName == propertyName), through the index.</summary>
+        internal MappingColumn FindColumnExact(string entityName, string propertyName)
+        {
+            var found = FindColumn(entityName, propertyName);
+            if (found == null || (found.EntityName == entityName && found.PropertyName == propertyName))
+                return found;
+            // Names that differ only by case share one index slot: fall back to the original scan.
+            return this.FirstOrDefault(it => it.EntityName == entityName && it.PropertyName == propertyName);
+        }
+
+        /// <summary>Same result as FirstOrDefault(EntityName == entityName, PropertyName equal ignoring case), through the index.</summary>
+        internal MappingColumn FindColumnInEntity(string entityName, string propertyName)
+        {
+            var found = FindColumn(entityName, propertyName);
+            if (found == null || found.EntityName == entityName)
+                return found;
+            return this.FirstOrDefault(it => it.EntityName == entityName && it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        /// <summary>
+        /// Adds the renamed columns of an entity that are not mapped yet. Runs for every query, so a mapped entity costs one
+        /// index lookup per column; the original scanned the whole list for each column (O(columns * mappings)).
+        /// The list ends up with the same items in the same order as the original loop.
+        /// </summary>
+        internal void AddMissing(EntityInfo entityInfo)
+        {
+            var entityName = entityInfo.EntityName;
+            List<MappingColumn> missing = null;
+            foreach (var item in entityInfo.Columns)
+            {
+                if (item.IsIgnore || item.PropertyName == item.DbColumnName || !item.DbColumnName.HasValue())
+                    continue;
+                var found = FindColumn(entityName, item.PropertyName);
+                if (item.EntityName != entityName || (found != null && (found.EntityName != entityName || found.PropertyName != item.PropertyName)))
+                {
+                    AddMissingByScan(entityInfo);
+                    return;
+                }
+                if (found == null)
+                    (missing ?? (missing = new List<MappingColumn>())).Add(new MappingColumn() { PropertyName = item.PropertyName, DbColumnName = item.DbColumnName, EntityName = entityName });
+            }
+            if (missing == null)
+                return;
+
+            // Copy on write, like GetIndex: a concurrent reader sees the old or the new index, never one being filled.
+            var index = GetIndex();
+            Dictionary<string, MappingColumn> current;
+            var columns = index.TryGetValue(entityName, out current)
+                ? new Dictionary<string, MappingColumn>(current, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, MappingColumn>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in missing)
+            {
+                if (!columns.TryAdd(item.PropertyName, item))
+                {
+                    AddMissingByScan(entityInfo);
+                    return;
+                }
+            }
+            var newIndex = new Dictionary<string, Dictionary<string, MappingColumn>>(index, StringComparer.OrdinalIgnoreCase);
+            newIndex[entityName] = columns;
+            this.AddRange(missing);
+            _index = newIndex;
+            _indexCount = this.Count;
+            _indexVersion = _version;
+        }
+
+        // The original loop, kept for names that differ only by case.
+        private void AddMissingByScan(EntityInfo entityInfo)
+        {
+            foreach (var item in entityInfo.Columns.Where(it => it.IsIgnore == false))
+            {
+                if (!this.Any(it => it.EntityName == entityInfo.EntityName && it.PropertyName == item.PropertyName))
+                    if (item.PropertyName != item.DbColumnName && item.DbColumnName.HasValue())
+                        this.Add(item.PropertyName, item.DbColumnName, item.EntityName);
+            }
+        }
+
         private Dictionary<string, Dictionary<string, MappingColumn>> GetIndex()
         {
             var index = _index;

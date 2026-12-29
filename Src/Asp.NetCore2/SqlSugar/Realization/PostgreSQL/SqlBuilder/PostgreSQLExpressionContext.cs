@@ -94,7 +94,7 @@ namespace SqlSugar
         {
             if (this.MappingColumns.HasValue())
             {
-                var mappingInfo = this.MappingColumns.SingleOrDefault(it => it.EntityName == entityName && it.PropertyName == propertyName);
+                var mappingInfo = this.MappingColumns.FindColumnExact(entityName, propertyName);
                 return (mappingInfo == null ? propertyName : mappingInfo.DbColumnName).ToLower(isAutoToLower);
             }
             else
