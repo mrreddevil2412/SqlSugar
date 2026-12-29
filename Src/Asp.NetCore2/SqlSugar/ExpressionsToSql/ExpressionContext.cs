@@ -117,6 +117,10 @@ namespace SqlSugar
         #region Core methods 
         public void Resolve(Expression expression, ResolveExpressType resolveType)
         {
+            if (resolveType == ResolveExpressType.WhereSingle || resolveType == ResolveExpressType.WhereMultiple || resolveType == ResolveExpressType.Join)
+            {
+                expression = HasValueNormalizer.Normalize(expression);
+            }
             this.ResolveType = resolveType;
             this.Expression = expression;
             BaseResolve resolve = new BaseResolve(new ExpressionParameter() { CurrentExpression = this.Expression, Context = this });
