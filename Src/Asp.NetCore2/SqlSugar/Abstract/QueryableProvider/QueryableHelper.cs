@@ -1409,7 +1409,7 @@ namespace SqlSugar
         internal string GetTableName(EntityInfo entity, string tableName)
         {
             var oldTableName = tableName;
-            var attr = entity?.Type?.GetCustomAttribute<TenantAttribute>();
+            var attr = entity?.Type?.GetTypeAttribute<TenantAttribute>();
             var configId = ((object)this.Context.CurrentConnectionConfig.ConfigId).ObjToString();
             if (attr != null && configId != attr.configId.ObjToString())
             {

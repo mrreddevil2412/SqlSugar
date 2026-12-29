@@ -911,7 +911,7 @@ namespace SqlSugar
         }
         public SqlSugarProvider GetConnectionWithAttr<T>() 
         {
-            var attr = typeof(T).GetCustomAttribute<TenantAttribute>();
+            var attr = typeof(T).GetTypeAttribute<TenantAttribute>();
             if (attr == null)
                 return this.GetConnection(this.CurrentConnectionConfig.ConfigId);
             var configId = attr.configId;
@@ -919,7 +919,7 @@ namespace SqlSugar
         }
         public SqlSugarProvider GetConnectionWithAttr(Type type)
         {
-            var attr = type.GetCustomAttribute<TenantAttribute>();
+            var attr = type.GetTypeAttribute<TenantAttribute>();
             if (attr == null)
                 return this.GetConnection(this.CurrentConnectionConfig.ConfigId);
             var configId = attr.configId;
@@ -927,7 +927,7 @@ namespace SqlSugar
         }
         public SqlSugarScopeProvider GetConnectionScopeWithAttr<T>()
         {
-            var attr = typeof(T).GetCustomAttribute<TenantAttribute>();
+            var attr = typeof(T).GetTypeAttribute<TenantAttribute>();
             if (attr == null)
                 return this.GetConnectionScope(this.CurrentConnectionConfig.ConfigId);
             var configId = attr.configId;

@@ -22,7 +22,7 @@ namespace SqlSugar
         }
         public EntityInfo GetEntityInfo(Type type)
         {
-            var attr = type?.GetCustomAttribute<TenantAttribute>();
+            var attr = type?.GetTypeAttribute<TenantAttribute>();
             if (attr == null)
             {
                 return _GetEntityInfo(type);
