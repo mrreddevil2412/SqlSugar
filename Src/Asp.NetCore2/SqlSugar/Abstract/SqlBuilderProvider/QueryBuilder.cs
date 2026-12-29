@@ -413,10 +413,18 @@ namespace SqlSugar
 
         private void AppendTableFilter(SqlFilterItem item)
         {
+            Type ChildType = item.type;
+            // doji patch (sqlsugar-table-filter-early-exit): query MỘT bảng chỉ dùng filter của đúng entity đó (hoặc interface
+            // nó cài đặt). Bản gốc vẫn chạy GetEntityInfoWithAttr (đọc [Tenant] bằng reflection, không cache), PropertyInfo.GetValue
+            // và GetInterfaces cho MỌI filter đã đăng ký rồi mới return ở nhánh isSingle bên dưới — mỗi query × vài trăm filter tenant.
+            // Điều kiện thoát trùng khít điều kiện return của nhánh đó; các bước bị bỏ qua không có tác dụng phụ (chỉ đọc/cache).
+            if (IsSingle() && ChildType != this.EntityType && !(ChildType.IsInterface && this.EntityType.GetInterfaces().Any(it => it == ChildType)))
+            {
+                return;
+            }
             BindingFlags flag = BindingFlags.Instance | BindingFlags.NonPublic |BindingFlags.Public;
             Type type = item.GetType();
             PropertyInfo field = type.GetProperty("exp", flag);
-            Type ChildType = item.type;
             var entityInfo = this.Context.EntityMaintenance.GetEntityInfoWithAttr(ChildType);
             var exp = field.GetValue(item, null) as Expression;
             var isMain = ChildType == this.EntityType||(ChildType.IsInterface&& this.EntityType.GetInterfaces().Any(it => it == ChildType));
