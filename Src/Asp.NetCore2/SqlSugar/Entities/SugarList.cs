@@ -9,12 +9,12 @@ namespace SqlSugar
     {
         public void Add(string entityName, string dbTableName)
         {
-            this.RemoveAll(it => it.EntityName.Equals(entityName, StringComparison.CurrentCultureIgnoreCase));
+            this.RemoveAll(it => it.EntityName.Equals(entityName, StringComparison.OrdinalIgnoreCase));
             this.Add(new MappingTable() { EntityName = entityName, DbTableName = dbTableName });
         }
         public void Add(string entityName, string dbTableName, string dbTableShortName)
         {
-            this.RemoveAll(it => it.EntityName.Equals(entityName, StringComparison.CurrentCultureIgnoreCase));
+            this.RemoveAll(it => it.EntityName.Equals(entityName, StringComparison.OrdinalIgnoreCase));
             this.Add(new MappingTable() { EntityName = entityName, DbTableName = dbTableName, DbShortTaleName = dbTableShortName });
         }
         public new void Clear()

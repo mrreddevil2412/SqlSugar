@@ -48,7 +48,7 @@ namespace SqlSugar
             {
                 var tableInfo = this.Context
                 .MappingTables?
-                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.OrdinalIgnoreCase));
                 if (tableInfo != null) 
                 {
                     return GetTranslationColumnName(tableInfo.DbTableName);
@@ -62,7 +62,7 @@ namespace SqlSugar
             var context = this.Context;
             var mappingInfo = context
                 .MappingTables
-                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.OrdinalIgnoreCase));
             name = (mappingInfo == null ? name : mappingInfo.DbTableName);
             if (name.IsContainsIn("(", ")", SqlTranslationLeft))
             {

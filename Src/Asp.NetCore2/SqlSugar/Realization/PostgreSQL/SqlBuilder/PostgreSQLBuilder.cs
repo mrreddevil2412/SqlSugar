@@ -76,7 +76,7 @@ namespace SqlSugar
 
             var mappingInfo = context
                 .MappingTables
-                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+                .FirstOrDefault(it => it.EntityName.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (mappingInfo == null && name.Contains(".") && name.Contains("\"")) 
             {
                 return name;
