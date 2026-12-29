@@ -7,14 +7,23 @@ namespace SqlSugar
 {
     public class MappingTableList : List<MappingTable>
     {
+        // The Add methods below run hundreds of times per client. They remove with a loop: RemoveAll needs a closure and a delegate per call.
+        private void RemoveEntity(string entityName)
+        {
+            for (var i = this.Count - 1; i >= 0; i--)
+            {
+                if (this[i].EntityName.Equals(entityName, StringComparison.OrdinalIgnoreCase))
+                    this.RemoveAt(i);
+            }
+        }
         public void Add(string entityName, string dbTableName)
         {
-            this.RemoveAll(it => it.EntityName.Equals(entityName, StringComparison.OrdinalIgnoreCase));
+            RemoveEntity(entityName);
             this.Add(new MappingTable() { EntityName = entityName, DbTableName = dbTableName });
         }
         public void Add(string entityName, string dbTableName, string dbTableShortName)
         {
-            this.RemoveAll(it => it.EntityName.Equals(entityName, StringComparison.OrdinalIgnoreCase));
+            RemoveEntity(entityName);
             this.Add(new MappingTable() { EntityName = entityName, DbTableName = dbTableName, DbShortTaleName = dbTableShortName });
         }
         public new void Clear()
@@ -27,7 +36,11 @@ namespace SqlSugar
     {
         public void Add(string propertyName, string EntityName)
         {
-            this.RemoveAll(it => it.EntityName == EntityName && it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            for (var i = this.Count - 1; i >= 0; i--)
+            {
+                if (this[i].EntityName == EntityName && this[i].PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase))
+                    this.RemoveAt(i);
+            }
             this.Add(new IgnoreColumn() { PropertyName = propertyName, EntityName = EntityName });
         }
 
@@ -41,7 +54,11 @@ namespace SqlSugar
     {
         public void Add(string propertyName, string dbColumnName, string entityName)
         {
-            this.RemoveAll(it => it.EntityName == entityName && it.PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase));
+            for (var i = this.Count - 1; i >= 0; i--)
+            {
+                if (this[i].EntityName == entityName && this[i].PropertyName.Equals(propertyName, StringComparison.CurrentCultureIgnoreCase))
+                    this.RemoveAt(i);
+            }
             this.Add(new MappingColumn() { PropertyName = propertyName, DbColumnName = dbColumnName, EntityName = entityName });
             _version++;
         }
