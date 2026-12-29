@@ -54,23 +54,32 @@ namespace SqlSugar
                 this.OrderByValue = null;
             }
             string result = null;
+            // doji: each SQL part is a computed property (the select list re-resolves its lambda),
+            // so evaluate every part once, in the original order, and build the non-paged
+            // statement only when it is the result (count or no Skip/Take).
+            var selectValue = GetSelectValue;
+            var tableName = GetTableNameString;
+            var whereValue = GetWhereValueString;
+            var groupByValue = GetGroupByString + HavingInfos;
+            var isPaged = Skip != null || Take != null;
             sql = new StringBuilder();
-            sql.AppendFormat(SqlTemplate, GetSelectValue, GetTableNameString, GetWhereValueString, GetGroupByString + HavingInfos, (Skip != null || Take != null) ? null : GetOrderByString);
-            if (IsCount) { return sql.ToString(); }
+            if (IsCount || !isPaged)
+            {
+                sql.AppendFormat(SqlTemplate, selectValue, tableName, whereValue, groupByValue, isPaged ? null : GetOrderByString);
+                if (IsCount) { return sql.ToString(); }
+            }
+            if (isPaged && this.OrderByValue == "ORDER BY ") this.OrderByValue += selectValue.Split(',')[0];
             if (Skip != null && Take == null)
             {
-                if (this.OrderByValue == "ORDER BY ") this.OrderByValue += GetSelectValue.Split(',')[0];
-                result = string.Format(PageTempalte, GetSelectValue, GetTableNameString, GetWhereValueString, GetGroupByString + HavingInfos, (Skip != null || Take != null) ? null : GetOrderByString, Skip.ObjToInt(), long.MaxValue);
+                result = string.Format(PageTempalte, selectValue, tableName, whereValue, groupByValue, null, Skip.ObjToInt(), long.MaxValue);
             }
             else if (Skip == null && Take != null)
             {
-                if (this.OrderByValue == "ORDER BY ") this.OrderByValue += GetSelectValue.Split(',')[0];
-                result = string.Format(PageTempalte, GetSelectValue, GetTableNameString, GetWhereValueString, GetGroupByString + HavingInfos, GetOrderByString, 0, Take.ObjToInt());
+                result = string.Format(PageTempalte, selectValue, tableName, whereValue, groupByValue, GetOrderByString, 0, Take.ObjToInt());
             }
             else if (Skip != null && Take != null)
             {
-                if (this.OrderByValue == "ORDER BY ") this.OrderByValue += GetSelectValue.Split(',')[0];
-                result = string.Format(PageTempalte, GetSelectValue, GetTableNameString, GetWhereValueString, GetGroupByString + HavingInfos, GetOrderByString, Skip.ObjToInt() > 0 ? Skip.ObjToInt() : 0, Take);
+                result = string.Format(PageTempalte, selectValue, tableName, whereValue, groupByValue, GetOrderByString, Skip.ObjToInt() > 0 ? Skip.ObjToInt() : 0, Take);
             }
             else
             {
