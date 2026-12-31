@@ -167,7 +167,7 @@ namespace SqlSugar
                 }
                 else if (UtilMethods.GetUnderType(item.Type) == UtilConstants.BoolType&&item is MemberExpression m&&m?.Expression is MemberExpression m2&&m2?.Expression is MemberExpression&&ExpressionTool.NoParameterOrSqlfunc(item))
                 { 
-                    parameter.Context.Result.Append(base.Context.GetEqString(memberName,AppendParameter(ExpressionTool.DynamicInvoke(item))));
+                    parameter.Context.Result.Append(base.Context.GetEqString(memberName, AppendTypedParameter(item, ExpressionTool.DynamicInvoke(item))));
                 }
                 else if (IsConst(item))
                 {
