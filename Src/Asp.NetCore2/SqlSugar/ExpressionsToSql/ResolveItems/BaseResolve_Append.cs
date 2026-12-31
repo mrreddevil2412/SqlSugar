@@ -84,7 +84,7 @@ namespace SqlSugar
                     value = Convert.ToInt64(value);
                 }
             }
-            this.Context.Parameters.Add(new SugarParameter(appendValue, value));
+            this.Context.Parameters.Add(NewParameter(appendValue, value, parameter.CurrentExpression));
             appendValue = string.Format(" {0} ", appendValue);
             if (isLeft == true)
             {
@@ -130,7 +130,7 @@ namespace SqlSugar
             if (value.ObjToString() != "NULL" && !parameter.ValueIsNull)
             {
                 value = this.Context.TableEnumIsString == true ? value.ToString() : value;
-                this.Context.Parameters.Add(new SugarParameter(appendValue, value));
+                this.Context.Parameters.Add(NewParameter(appendValue, value, parameter.CurrentExpression, oppoSiteExpression));
             }
             else
             {
@@ -205,11 +205,11 @@ namespace SqlSugar
                 {
                     appendValue =  (Context.SqlParameterKeyWord + "p" + appendValue.GetHashCode() +"no"+ Context.ParameterIndex)
                                    .Replace("-","");
-                    this.Context.Parameters.Add(new SugarParameter(appendValue, value));
+                    this.Context.Parameters.Add(NewParameter(appendValue, value, parameter.CurrentExpression, oppoSiteExpression));
                 } 
                 else
                 {
-                    var p = new SugarParameter(appendValue, value);
+                    var p = NewParameter(appendValue, value, parameter.CurrentExpression, oppoSiteExpression);
                     if (p.DbType == System.Data.DbType.String && this.Context?.SugarContext?.Context?.CurrentConnectionConfig?.MoreSettings?.DisableNvarchar == true) 
                     {
                         p.DbType = System.Data.DbType.AnsiString;
@@ -286,6 +286,47 @@ namespace SqlSugar
                 }
             }
             return parameterName;
+        }
+        /// <summary>AppendParameter for the value of <paramref name="item"/>, which may be null.</summary>
+        protected string AppendParameter(object paramterValue, Expression item)
+        {
+            var parameterName = AppendParameter(paramterValue);
+            if (paramterValue == null)
+            {
+                SetNullType(this.Context.Parameters.Last(), item, this.BaseParameter?.OppsiteExpression);
+            }
+            return parameterName;
+        }
+        /// <summary>
+        /// A null value has no type of its own: it gets the type of <paramref name="item"/>, the expression it comes from, or else
+        /// the type of <paramref name="opposite"/>, what it is compared with.
+        /// </summary>
+        protected SugarParameter NewParameter(string name, object value, Expression item, Expression opposite = null)
+        {
+            var result = new SugarParameter(name, value);
+            if (value == null)
+            {
+                SetNullType(result, item, opposite);
+            }
+            return result;
+        }
+        private void SetNullType(SugarParameter parameter, Expression item, Expression opposite)
+        {
+            var type = GetNullType(item) ?? GetNullType(opposite);
+            if (type?.IsEnum() == true && this.Context.TableEnumIsString == true)
+            {
+                return;
+            }
+            UtilMethods.SetNullParameterType(parameter, type);
+        }
+        /// <summary>Type inside the conversions the compiler adds, the one a value would arrive with. Null for object.</summary>
+        private static Type GetNullType(Expression item)
+        {
+            while (item is UnaryExpression convert && convert.NodeType == ExpressionType.Convert && convert.Operand.Type != UtilConstants.ObjType)
+            {
+                item = convert.Operand;
+            }
+            return item == null || item.Type == UtilConstants.ObjType ? null : UtilMethods.GetUnderType(item.Type);
         }
         protected string AppendParameter(SugarParameter p)
         {

@@ -30,7 +30,7 @@ namespace SqlSugar
             var expression = this.Expression as BinaryExpression;
             if (expression.NodeType == ExpressionType.ArrayIndex)
             {
-                var parameterName = AppendParameter(ExpressionTool.DynamicInvoke(expression));
+                var parameterName = AppendParameter(ExpressionTool.DynamicInvoke(expression), expression);
                 if (this.BaseParameter?.IsLeft==true)
                 {
                     base.Context.Result.Append($" {BaseParameter.BaseParameter.OperatorValue} {parameterName} ");
