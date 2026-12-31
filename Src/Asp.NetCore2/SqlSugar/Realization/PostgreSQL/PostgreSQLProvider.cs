@@ -336,20 +336,21 @@ namespace SqlSugar
 
         private static void UNumber(SugarParameter parameter)
         {
+            var isNull = parameter.Value == null || parameter.Value == DBNull.Value;
             if (parameter.DbType == System.Data.DbType.UInt16)
             {
                 parameter.DbType = System.Data.DbType.Int16;
-                parameter.Value = Convert.ToInt16(parameter.Value);
+                if (!isNull) parameter.Value = Convert.ToInt16(parameter.Value);
             }
             else if (parameter.DbType == System.Data.DbType.UInt32)
             {
                 parameter.DbType = System.Data.DbType.Int32;
-                parameter.Value = Convert.ToInt32(parameter.Value);
+                if (!isNull) parameter.Value = Convert.ToInt32(parameter.Value);
             }
             else if (parameter.DbType == System.Data.DbType.UInt64)
             {
                 parameter.DbType = System.Data.DbType.Int64;
-                parameter.Value = Convert.ToInt64(parameter.Value);
+                if (!isNull) parameter.Value = Convert.ToInt64(parameter.Value);
             }
             if (parameter.Value is uint)
             {

@@ -289,6 +289,17 @@ namespace SqlSugar
             }
         }
         /// <summary>
+        /// Sends a null with the DbType a value of <paramref name="type"/> would have, so that the server does not take it for text.
+        /// Strings, and types without a DbType of their own (object, lists), stay as they were.
+        /// </summary>
+        internal static void SetNullParameterType(SugarParameter parameter, Type type)
+        {
+            if (type != null && type != UtilConstants.StringType)
+            {
+                parameter.DbType = new SugarParameter(parameter.ParameterName, null, type).DbType;
+            }
+        }
+        /// <summary>
         /// A class that can only be created with constructor arguments, such as a positional record.
         /// </summary>
         internal static bool IsConstructorOnly(Type type)
