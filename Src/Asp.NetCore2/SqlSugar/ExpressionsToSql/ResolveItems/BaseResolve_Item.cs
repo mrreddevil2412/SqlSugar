@@ -371,7 +371,7 @@ namespace SqlSugar
                 string parameterName = this.Context.SqlParameterKeyWord + "constant" + this.Context.ParameterIndex;
                 this.Context.ParameterIndex++;
                 parameter.Context.Result.Append(this.Context.GetAsString(asName, parameterName));
-                this.Context.Parameters.Add(new SugarParameter(parameterName, parameter.CommonTempData));
+                this.Context.Parameters.Add(NewParameter(parameterName, parameter.CommonTempData, item));
             }
         }
 
@@ -402,7 +402,7 @@ namespace SqlSugar
                     string parameterName = this.Context.SqlParameterKeyWord + "constant" + this.Context.ParameterIndex;
                     this.Context.ParameterIndex++;
                     parameter.Context.Result.Append(negateString + this.Context.GetAsString(asName, parameterName));
-                    this.Context.Parameters.Add(new SugarParameter(parameterName, ExpressionTool.GetMemberValue(expression.Member, expression)));
+                    this.Context.Parameters.Add(NewParameter(parameterName, ExpressionTool.GetMemberValue(expression.Member, expression), item));
                 }
                 else
                 {
@@ -449,7 +449,7 @@ namespace SqlSugar
             string parameterName = this.Context.SqlParameterKeyWord + "constant" + this.Context.ParameterIndex;
             this.Context.ParameterIndex++;
             parameter.Context.Result.Append(this.Context.GetAsString(asName, parameterName));
-            this.Context.Parameters.Add(new SugarParameter(parameterName, parameter.CommonTempData));
+            this.Context.Parameters.Add(NewParameter(parameterName, parameter.CommonTempData, item));
         }
 
         private void ResolveMember(ExpressionParameter parameter, Expression item, string asName)
@@ -458,7 +458,7 @@ namespace SqlSugar
             string parameterName = this.Context.SqlParameterKeyWord + "constant" + this.Context.ParameterIndex;
             this.Context.ParameterIndex++;
             parameter.Context.Result.Append(this.Context.GetAsString(asName, parameterName));
-            this.Context.Parameters.Add(new SugarParameter(parameterName, paramterValue));
+            this.Context.Parameters.Add(NewParameter(parameterName, paramterValue, item));
         }
 
         private void ResolveConst(ExpressionParameter parameter, Expression item, string asName)
@@ -468,7 +468,7 @@ namespace SqlSugar
             string parameterName = this.Context.SqlParameterKeyWord + "constant" + this.Context.ParameterIndex;
             this.Context.ParameterIndex++;
             parameter.Context.Result.Append(this.Context.GetAsString(asName, parameterName));
-            this.Context.Parameters.Add(new SugarParameter(parameterName, parameter.CommonTempData));
+            this.Context.Parameters.Add(NewParameter(parameterName, parameter.CommonTempData, item));
         }
 
     }

@@ -64,6 +64,10 @@ namespace SqlSugar
                 else
                 {
                     var parameter = new SugarParameter(sqlParameterKeyWord + properyty.Name, value);
+                    if (value == DBNull.Value)
+                    {
+                        UtilMethods.SetNullParameterType(parameter, properyty.PropertyType);
+                    }
                     listParams.Add(parameter);
                 }
             }

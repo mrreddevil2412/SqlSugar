@@ -48,7 +48,7 @@ namespace SqlSugar
                     return;
                 }
                 parameter.BaseParameter.CommonTempData = constValue;
-                var parameterName = base.AppendParameter(constValue);
+                var parameterName = base.AppendParameter(constValue, express);
                 if (parameter.BaseParameter.CommonTempData != null && parameter.BaseParameter.CommonTempData.Equals(CommonTempDataType.Result))
                 {
                     this.Context.Result.Append(parameterName);
@@ -371,7 +371,7 @@ namespace SqlSugar
                 this.Context.ParameterIndex++;
                 methodCallExpressionArgs.MemberName = parameterName;
                 methodCallExpressionArgs.MemberValue = value;
-                this.Context.Parameters.Add(new SugarParameter(parameterName, value));
+                this.Context.Parameters.Add(NewParameter(parameterName, value, item));
             }
             model.Args.Add(methodCallExpressionArgs);
             parameter.ChildExpression = null;

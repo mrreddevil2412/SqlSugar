@@ -781,7 +781,12 @@ namespace SqlSugar
             p.IsArray = isArray;
             if (fieldValue == null && columnInfo?.PropertyInfo != null)
             {
-                UtilMethods.SetNullParameterDbType(p, UtilMethods.GetUnderType(columnInfo.PropertyInfo.PropertyType));
+                var nullType = UtilMethods.GetUnderType(columnInfo.PropertyInfo.PropertyType);
+                // An enum column may be stored as a number or as text, so its null keeps the old type.
+                if (!nullType.IsEnum())
+                {
+                    UtilMethods.SetNullParameterType(p, nullType);
+                }
             }
             UpdateBuilder.Parameters.Add(p);
             if (columnInfo?.UpdateServerTime == true)

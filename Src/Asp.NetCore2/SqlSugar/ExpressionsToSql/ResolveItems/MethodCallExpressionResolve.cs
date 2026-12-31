@@ -37,7 +37,7 @@ namespace SqlSugar
             else if (methodName == "get_Item")
             {
                 string paramterName = this.Context.SqlParameterKeyWord + ExpressionConst.Const + this.Context.ParameterIndex;
-                this.Context.Parameters.Add(new SugarParameter(paramterName, ExpressionTool.DynamicInvoke(express)));
+                this.Context.Parameters.Add(NewParameter(paramterName, ExpressionTool.DynamicInvoke(express), express, parameter.OppsiteExpression));
                 this.Context.Result.Append(string.Format(" {0} ", paramterName));
                 this.Context.ParameterIndex++;
                 return;
